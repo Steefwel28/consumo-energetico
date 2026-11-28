@@ -38,7 +38,6 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Save
@@ -50,7 +49,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -70,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -92,15 +91,15 @@ import com.steefwel28.consumoenergetico.domain.calculator.PanamaUtility
 import com.steefwel28.consumoenergetico.domain.calculator.TariffComparison
 import com.steefwel28.consumoenergetico.domain.calculator.TariffEstimate
 import com.steefwel28.consumoenergetico.domain.calculator.tariffComparison
+import com.steefwel28.consumoenergetico.domain.energylabel.SeerEfficiencyLabel
+import com.steefwel28.consumoenergetico.domain.energylabel.SeerLabelLevel
 import com.steefwel28.consumoenergetico.domain.units.LocaleNumber
 import com.steefwel28.consumoenergetico.ui.AppViewModelProvider
 import com.steefwel28.consumoenergetico.ui.components.AppFormat
 import com.steefwel28.consumoenergetico.ui.components.InfoHint
-import com.steefwel28.consumoenergetico.ui.components.NameplateGuideDialog
 import com.steefwel28.consumoenergetico.ui.components.PixelDialog
 import com.steefwel28.consumoenergetico.ui.components.PixelModalBottomSheet
 import com.steefwel28.consumoenergetico.ui.components.PixelSpringSnappy
-import com.steefwel28.consumoenergetico.ui.components.RtcaLabelGuideDialog
 import com.steefwel28.consumoenergetico.ui.components.SectionCard
 import com.steefwel28.consumoenergetico.ui.components.labelRes
 import com.steefwel28.consumoenergetico.ui.components.rememberPixelHaptics
@@ -194,53 +193,14 @@ fun CalculateScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+        // Tarjeta única del flujo principal: BTU, Watts, SEER y horas de uso.
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = stringResource(R.string.calc_title), style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    text = stringResource(R.string.calc_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        item {
-            CategorySelector(
-                selected = state.category,
-                onSelect = { category ->
-                    onUpdate { it.copy(category = category) }
-                },
-            )
-        }
-
-        // Flujo principal en pasos numerados: 1 BTU, 2 Watts, 3 SEER, 4 horas.
-        item {
-            StepCapacityCard(
+            EquipmentInputsCard(
                 state = state,
                 onUpdate = onUpdate,
                 wattsFocus = wattsFocus,
-            )
-        }
-        item {
-            StepWattsCard(
-                state = state,
-                onUpdate = onUpdate,
                 seerFocus = seerFocus,
             )
-        }
-        item {
-            StepSeerCard(
-                state = state,
-                onUpdate = onUpdate,
-                seerFocus = seerFocus,
-                onSeerDone = {
-                    scope.launch { listState.animateScrollToItem(HOURS_STEP_INDEX) }
-                },
-            )
-        }
-        item {
-            StepHoursCard(state = state, onUpdate = onUpdate)
         }
         item {
             // Ajustes opcionales plegados al final: no estorban el flujo 0 → 4.
@@ -251,9 +211,6 @@ fun CalculateScreen(
                 onOpenSave = { showSaveDialog = true },
                 onOpenBillGuide = { showBillGuide = true },
             )
-        }
-        item {
-            PlateConverterCard(state = state, onUpdate = onUpdate)
         }
         item {
             SaveAndShareCard(
@@ -327,46 +284,11 @@ fun CalculateScreen(
     }
 }
 
-@Composable
-private fun CategorySelector(
-    selected: EquipmentCategory,
-    onSelect: (EquipmentCategory) -> Unit,
-) {
-    val haptics = rememberPixelHaptics()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        EquipmentCategory.available.forEach { category ->
-            val isSelected = category == selected
-            val scale by animateFloatAsState(
-                targetValue = if (isSelected) 1f else 0.96f,
-                animationSpec = PixelSpringSnappy,
-                label = "category-${category.name}",
-            )
-            FilterChip(
-                selected = isSelected,
-                onClick = {
-                    haptics.tap()
-                    onSelect(category)
-                },
-                label = { Text(stringResource(category.labelRes)) },
-                modifier = Modifier.graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-            )
-        }
-    }
-}
-
 /**
- * Paso 0 · Cabecera anclada y compacta: distribuidora (ENSA / EDEMET /
- * EDECHI, pliego ASEP vigente), monto estimado del periodo, selector
- * Día / Quincena / Mes y botón "Comparación" con la tabla simultánea
- * de las tres distribuidoras pegada a la cabecera.
+ * Paso 0 · Cabecera anclada y retraíble: desplegada muestra distribuidora
+ * (ENSA / EDEMET / EDECHI, pliego ASEP vigente), monto del periodo,
+ * selector Día / Quincena / Mes y botón "Comparación"; contraida queda una
+ * franja delgada con monto, kWh y distribuidora activa.
  */
 @Composable
 private fun ResultCard(
@@ -376,10 +298,16 @@ private fun ResultCard(
     val haptics = rememberPixelHaptics()
     val extended = LocalExtendedColors.current
     var compareOpen by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(true) }
     val compareChevron by animateFloatAsState(
         targetValue = if (compareOpen) 180f else 0f,
         animationSpec = PixelSpringSnappy,
         label = "compare-chevron",
+    )
+    val expandChevron by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = PixelSpringSnappy,
+        label = "header-chevron",
     )
     val cost = state.monthlyCost
     val brandColor = when (state.utility) {
@@ -397,108 +325,167 @@ private fun ResultCard(
         title = stringResource(titleRes),
         modifier = Modifier.padding(horizontal = 20.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PanamaUtility.entries.forEach { utility ->
-                val isSelected = state.utility == utility
-                val scale by animateFloatAsState(
-                    targetValue = if (isSelected) 1f else 0.96f,
-                    animationSpec = PixelSpringSnappy,
-                    label = "utility-${utility.name}",
-                )
-                FilterChip(
-                    selected = isSelected,
-                    onClick = {
-                        haptics.tap()
-                        onUpdate { it.copy(utility = utility, chartMode = utility.tariffComparison()) }
-                    },
-                    label = {
-                        Text(
-                            text = utility.shortName,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                )
-            }
-        }
-
-        Text(
-            text = stringResource(
-                R.string.calc_tariff_validity,
-                state.tariffValidFrom,
-                state.tariffValidTo,
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = state.tariffLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Franja compacta: monto, kWh y distribuidora activa en una línea.
+        AnimatedVisibility(visible = !expanded) {
             Row(
-                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                IconButton(
+                    onClick = {
+                        haptics.tap()
+                        expanded = true
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = stringResource(R.string.calc_header_expand),
+                        modifier = Modifier.graphicsLayer { rotationZ = expandChevron },
+                    )
+                }
                 Text(
                     text = cost?.let { AppFormat.balboas(it) } ?: "B/. —",
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = cost?.let { brandColor } ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = "${AppFormat.kwhNumber(state.periodKwh ?: 0.0)} ${periodKwhUnit(state.usagePeriod)}",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = state.utility.shortName,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PanamaUtility.entries.forEach { utility ->
+                        val isSelected = state.utility == utility
+                        val scale by animateFloatAsState(
+                            targetValue = if (isSelected) 1f else 0.96f,
+                            animationSpec = PixelSpringSnappy,
+                            label = "utility-${utility.name}",
+                        )
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                haptics.tap()
+                                onUpdate { it.copy(utility = utility, chartMode = utility.tariffComparison()) }
+                            },
+                            label = {
+                                Text(
+                                    text = utility.shortName,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                },
+                        )
+                    }
+                }
 
-        PeriodSegmented(state = state, onUpdate = onUpdate)
+                Text(
+                    text = stringResource(
+                        R.string.calc_tariff_validity,
+                        state.tariffValidFrom,
+                        state.tariffValidTo,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-        // Botón compacto pegado a la cabecera: despliega la comparativa
-        // simultánea de ENSA, EDEMET y EDECHI para el periodo activo.
-        FilledTonalButton(
-            onClick = {
-                haptics.tap()
-                compareOpen = !compareOpen
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(imageVector = Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.calc_comparison),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                imageVector = Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.graphicsLayer { rotationZ = compareChevron },
-            )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = state.tariffLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = cost?.let { AppFormat.balboas(it) } ?: "B/. —",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = cost?.let { brandColor } ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "${AppFormat.kwhNumber(state.periodKwh ?: 0.0)} ${periodKwhUnit(state.usagePeriod)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        IconButton(
+                            onClick = {
+                                haptics.tap()
+                                expanded = false
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ExpandMore,
+                                contentDescription = stringResource(R.string.calc_header_collapse),
+                                modifier = Modifier.graphicsLayer { rotationZ = expandChevron },
+                            )
+                        }
+                    }
+                }
+
+                PeriodSegmented(state = state, onUpdate = onUpdate)
+
+                // Botón compacto pegado a la cabecera: despliega la comparativa
+                // simultánea de ENSA, EDEMET y EDECHI para el periodo activo.
+                FilledTonalButton(
+                    onClick = {
+                        haptics.tap()
+                        compareOpen = !compareOpen
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(imageVector = Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.calc_comparison),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.graphicsLayer { rotationZ = compareChevron },
+                    )
+                }
+            }
         }
-        AnimatedVisibility(visible = compareOpen) {
+        AnimatedVisibility(visible = compareOpen && expanded) {
             DistributorComparisonBody(state = state)
         }
     }
@@ -603,39 +590,23 @@ private fun BaseConsumptionFields(
     }
 }
 
-/** Paso 1 · Capacidad (BTU/h): chips rápidos + campo numérico. */
+/**
+ * Tarjeta única y compacta del flujo principal: capacidad (chips + campo),
+ * consumo eléctrico, eficiencia SEER con etiqueta energética y horas de
+ * uso al día.
+ */
 @Composable
-private fun StepCapacityCard(
+private fun EquipmentInputsCard(
     state: CalculateUiState,
     onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
     wattsFocus: FocusRequester,
+    seerFocus: FocusRequester,
 ) {
     val haptics = rememberPixelHaptics()
-    var showGuide by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
     val hints = placeholdersFor(state.category)
 
-    SectionCard(title = stringResource(R.string.calc_step_capacity)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(
-                onClick = {
-                    haptics.tap()
-                    showGuide = true
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Info,
-                    contentDescription = stringResource(R.string.calc_guide_cd),
-                )
-            }
-        }
-        if (showGuide) {
-            RtcaLabelGuideDialog(onDismiss = { showGuide = false })
-        }
+    SectionCard(title = null) {
         if (state.category == EquipmentCategory.AIR_CONDITIONER) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -664,19 +635,6 @@ private fun StepCapacityCard(
             onImeAction = { wattsFocus.requestFocus() },
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-}
-
-/** Paso 2 · Consumo eléctrico (Watts / W): campo numérico + ayuda (i). */
-@Composable
-private fun StepWattsCard(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-    seerFocus: FocusRequester,
-) {
-    val hints = placeholdersFor(state.category)
-
-    SectionCard(title = stringResource(R.string.calc_step_watts)) {
         NumberField(
             label = stringResource(R.string.calc_watts_label),
             value = state.wattsInput,
@@ -694,32 +652,13 @@ private fun StepWattsCard(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-    }
-}
-
-/** Paso 3 · Eficiencia SEER: campo numérico + switch Inverter / Convencional. */
-@Composable
-private fun StepSeerCard(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-    seerFocus: FocusRequester,
-    onSeerDone: () -> Unit,
-) {
-    val haptics = rememberPixelHaptics()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val hints = placeholdersFor(state.category)
-
-    SectionCard(title = stringResource(R.string.calc_step_seer)) {
         NumberField(
             label = stringResource(R.string.common_seer),
             value = state.seerInput,
             onValueChange = { value -> onUpdate { it.copy(seerInput = value) } },
             placeholder = hints.seer,
             imeAction = ImeAction.Done,
-            onImeAction = {
-                keyboard?.hide()
-                onSeerDone()
-            },
+            onImeAction = { keyboard?.hide() },
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(seerFocus),
@@ -744,6 +683,9 @@ private fun StepSeerCard(
                 },
             )
         }
+        state.seer?.let { seer ->
+            SeerEnergyLabelBar(seer = seer, isInverter = state.inverter)
+        }
         if (state.spec == null) {
             Text(
                 text = stringResource(R.string.calc_missing_spec),
@@ -751,16 +693,6 @@ private fun StepSeerCard(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-    }
-}
-
-/** Paso 4 · Horas de uso al día: barra deslizable 1-24 sin vibración al arrastrar. */
-@Composable
-private fun StepHoursCard(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-) {
-    SectionCard(title = stringResource(R.string.calc_step_hours)) {
         Text(
             text = stringResource(R.string.calculate_hours, state.hoursPerDay),
             style = MaterialTheme.typography.titleSmall,
@@ -768,13 +700,63 @@ private fun StepHoursCard(
         Slider(
             value = state.hoursPerDay.toFloat(),
             onValueChange = { value ->
-                onUpdate { it.copy(hoursPerDay = value.roundToInt()) }
+                val hours = value.roundToInt()
+                if (hours != state.hoursPerDay) haptics.dragTick()
+                onUpdate { it.copy(hoursPerDay = hours) }
             },
             valueRange = 1f..24f,
             steps = 22,
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/**
+ * Etiqueta energética compacta (estilo DGNTI-COPANIT / ASEP Panamá):
+ * barra segmentada verde → verde claro → amarillo → rojo con el segmento
+ * activo iluminado y texto corto según el SEER ingresado.
+ */
+@Composable
+private fun SeerEnergyLabelBar(seer: Double, isInverter: Boolean) {
+    val level = SeerEfficiencyLabel.levelFor(seer)
+    val colors = listOf(
+        Color(0xFF1B873B),
+        Color(0xFF7CB342),
+        Color(0xFFF9AB00),
+        Color(0xFFD93025),
+    )
+    val activeColor = colors[level.ordinal]
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        colors.forEachIndexed { index, color ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(color.copy(alpha = if (index == level.ordinal) 1f else 0.28f)),
+            )
+        }
+    }
+    val label = stringResource(
+        when (level) {
+            SeerLabelLevel.VERY_HIGH -> R.string.calc_seer_label_very_high
+            SeerLabelLevel.HIGH -> R.string.calc_seer_label_high
+            SeerLabelLevel.MEDIUM -> R.string.calc_seer_label_medium
+            SeerLabelLevel.LOW -> R.string.calc_seer_label_low
+        },
+    ) + if (level == SeerLabelLevel.VERY_HIGH && isInverter) {
+        " · " + stringResource(R.string.inverter)
+    } else {
+        ""
+    }
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = activeColor,
+    )
 }
 
 /** Sección opcional colapsada: recibo, temperatura, equipo y guardado. */
@@ -917,12 +899,13 @@ private fun ManualCostSection(
     }
 }
 
-/** Temperatura objetivo: barra deslizable 16-30 °C sin vibración al arrastrar. */
+/** Temperatura objetivo: barra deslizable 16-30 °C con toque háptico por grado. */
 @Composable
 private fun SetpointControl(
     state: CalculateUiState,
     onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
 ) {
+    val haptics = rememberPixelHaptics()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = stringResource(R.string.calc_setpoint, state.setpointCelsius),
@@ -931,7 +914,9 @@ private fun SetpointControl(
         Slider(
             value = state.setpointCelsius.toFloat(),
             onValueChange = { value ->
-                onUpdate { it.copy(setpointCelsius = value.roundToInt()) }
+                val setpoint = value.roundToInt()
+                if (setpoint != state.setpointCelsius) haptics.dragTick()
+                onUpdate { it.copy(setpointCelsius = setpoint) }
             },
             valueRange = 16f..30f,
             steps = 13,
@@ -1104,44 +1089,6 @@ private fun periodLabelText(context: Context, period: UsagePeriod, daysInMonth: 
     }
 }
 
-/** Conversor de placa (Ton / kW / A → BTU/h) con su guía de bornera. */
-@Composable
-private fun PlateConverterCard(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-) {
-    var showGuide by remember { mutableStateOf(false) }
-    val haptics = rememberPixelHaptics()
-
-    SectionCard(
-        title = stringResource(R.string.calc_equipment_title),
-        subtitle = stringResource(R.string.calc_equipment_subtitle),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(
-                onClick = {
-                    haptics.tap()
-                    showGuide = true
-                },
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Info,
-                    contentDescription = stringResource(R.string.calc_guide_cd),
-                )
-            }
-        }
-        if (showGuide) {
-            NameplateGuideDialog(onDismiss = { showGuide = false })
-        }
-        ConverterFields(state = state, onUpdate = onUpdate)
-    }
-}
-
 /** Etiquetas de ejemplo translúcidas según la categoría activa. */
 private data class EquipmentPlaceholders(
     val brand: String,
@@ -1167,61 +1114,6 @@ private fun placeholdersFor(category: EquipmentCategory): EquipmentPlaceholders 
         watts = "180",
         seer = "",
     )
-}
-
-@Composable
-private fun ConverterFields(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-) {
-    val haptics = rememberPixelHaptics()
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        PlateConverterMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = state.converterMode == mode,
-                onClick = {
-                    haptics.tap()
-                    onUpdate { it.copy(converterMode = mode) }
-                },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    count = PlateConverterMode.entries.size,
-                ),
-            ) {
-                Text(mode.unit)
-            }
-        }
-    }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NumberField(
-            label = stringResource(R.string.calc_converter_value, state.converterMode.unit),
-            value = state.converterInput,
-            onValueChange = { value -> onUpdate { it.copy(converterInput = value) } },
-            modifier = Modifier.weight(1f),
-        )
-    }
-    state.converterBtu?.let { btu ->
-        Text(
-            text = stringResource(R.string.calc_converter_result, AppFormat.btu(btu)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-    OutlinedButton(
-        onClick = {
-            haptics.tap()
-            state.converterBtu?.let { btu ->
-                onUpdate { it.copy(btuInput = btu.roundToInt().toString()) }
-            }
-        },
-        enabled = state.converterBtu != null,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(R.string.calc_converter_use))
-    }
 }
 
 @Composable
@@ -1481,7 +1373,9 @@ private fun RemoteControl(
     Slider(
         value = state.simulatedHoursPerDay.toFloat(),
         onValueChange = { value ->
-            onUpdate { it.copy(simulatedHoursPerDay = value.roundToInt()) }
+            val hours = value.roundToInt()
+            if (hours != state.simulatedHoursPerDay) haptics.dragTick()
+            onUpdate { it.copy(simulatedHoursPerDay = hours) }
         },
         valueRange = 1f..24f,
         steps = 22,
@@ -1913,7 +1807,7 @@ private fun MetricTile(
 }
 
 @Composable
-private fun NumberField(
+fun NumberField(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -1953,9 +1847,6 @@ private fun NumberField(
         modifier = modifier,
     )
 }
-
-/** Índice del paso 4 (Horas de uso) dentro del LazyColumn: 0 título, 1 categoría, 2-4 pasos 1-3. */
-private const val HOURS_STEP_INDEX = 5
 
 private fun CalculateUiState.toReportData(context: Context): ReportData? {
     val spec = spec ?: return null

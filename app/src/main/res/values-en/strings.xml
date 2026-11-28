@@ -48,8 +48,6 @@
     <string name="category_appliances">Appliances</string>
     <string name="manual_direct">Direct rate</string>
     <string name="manual_receipt">From the bill</string>
-    <string name="converter_tons">Tons</string>
-    <string name="converter_kw">Thermal kW</string>
     <string name="converter_amp">Amperes</string>
     <string name="schedule_night">Night/Early morning</string>
     <string name="schedule_sunny">Sunny day</string>
@@ -65,14 +63,12 @@
     <string name="heat_displays">Display cases/Lighting</string>
 
     <!-- Calculate -->
-    <string name="calc_title">Calculate</string>
-    <string name="calc_subtitle">Pick a category, compare ENSA and Naturgy, and save your unit per property.</string>
     <string name="calc_footer">Values are educational estimates; a certified technician must validate the electrical installation.</string>
     <string name="calc_compare_title">Compare utilities</string>
     <string name="calc_compare_button">Compare ENSA vs. EDEMET vs. EDECHI</string>
     <string name="calc_compare_cheapest">Cheapest</string>
     <string name="calc_compare_diff">Difference between cheapest and most expensive: %1$s</string>
-    <string name="calc_compare_empty">Enter the unit\'s BTU (or scan the RTCA label) to compare the three utilities.</string>
+    <string name="calc_compare_empty">Enter the unit\'s BTU to compare the three utilities.</string>
     <string name="calc_tariff_validity">Current ASEP schedule: %1$s to %2$s.</string>
     <string name="calc_manual_hint">Use the real rate from your bill instead of the preloaded tariff.</string>
     <string name="calc_manual_chip">Manual rate</string>
@@ -90,23 +86,13 @@
     <string name="period_month">Month (%1$s · %2$d days)</string>
 
     <string name="calc_missing_chart">Enter BTU/h and nominal power above zero to see the comparison.</string>
-    <string name="calc_equipment_title">Unit data</string>
-    <string name="calc_equipment_subtitle">RTCA label and nameplate converter in one card.</string>
-    <string name="calc_tab_label">RTCA label</string>
-    <string name="calc_tab_converter">Nameplate converter</string>
     <string name="calc_space">Space</string>
     <string name="calc_space_placeholder">Living room, bedroom, shop…</string>
     <string name="calc_inverter_hint">Modulates power and uses less than an On/Off unit.</string>
     <string name="calc_missing_spec">Enter BTU/h and nominal power above zero to calculate.</string>
-    <string name="calc_step_capacity">Step 1 · Capacity (BTU/h)</string>
-    <string name="calc_step_watts">Step 2 · Power draw (Watts / W)</string>
-    <string name="calc_step_seer">Step 3 · SEER efficiency</string>
-    <string name="calc_step_hours">Step 4 · Hours of use per day</string>
     <string name="calc_optional_section">Optional: bill, temperature &amp; saving</string>
     <string name="calc_comparison">Comparison</string>
-    <string name="calc_converter_value">Value in %1$s</string>
     <string name="calc_converter_result">Equals %1$s.</string>
-    <string name="calc_converter_use">Use on the label</string>
     <string name="calc_save_share_title">Save and share</string>
     <string name="calc_save_share_subtitle">Save to your group and share the sheet as PDF or PNG.</string>
     <string name="calc_saving">Saving…</string>
@@ -129,7 +115,6 @@
     <string name="calc_sim_filters_hint">A dirty filter raises consumption by about 12 %.</string>
     <string name="settings_back_cd">Back</string>
     <string name="calc_guide_cd">View reading guide</string>
-    <string name="calc_guide_label_title">RTCA label: what to read</string>
     <string name="calc_guide_plate_title">Nameplate: what to read</string>
     <string name="calc_guide_close">Got it</string>
     <string name="calc_sim_schedule">Time of day</string>
@@ -345,20 +330,13 @@
     <string name="guide_total_value">B/. ________</string>
     <string name="guide_hint">Take these two values and enter them in Manual Cost → From the bill.</string>
 
-    <!-- RTCA scanner -->
-    <string name="scanner_title">Scan yellow label</string>
-    <string name="scanner_intro">Point the camera at the RTCA 23.01.78:20 label. Reading happens on your phone, without internet.</string>
-    <string name="scanner_camera_error">Could not open the camera.</string>
-    <string name="scanner_detected">Label detected</string>
-    <string name="scanner_searching">Looking for BTU/h, W, and SEER…</string>
-    <string name="scanner_use">Use this data</string>
-    <string name="scanner_manual">I prefer to type it manually</string>
-    <string name="scanner_permission">We need the camera only to read the label. The app never stores or sends photos.</string>
-    <string name="scanner_allow">Allow camera</string>
-    <string name="scanner_unavailable">The camera is not available</string>
-    <string name="scanner_fallback">%1$s You can type the label data manually.</string>
-    <string name="scanner_retry">Retry</string>
-    <string name="scanner_power">Power</string>
+    <!-- Retractable header and SEER label (v0.7.3) -->
+    <string name="calc_header_expand">Expand estimated cost</string>
+    <string name="calc_header_collapse">Collapse estimated cost</string>
+    <string name="calc_seer_label_very_high">Very High Efficiency</string>
+    <string name="calc_seer_label_high">High Efficiency</string>
+    <string name="calc_seer_label_medium">Medium Efficiency</string>
+    <string name="calc_seer_label_low">High Consumption</string>
 
     <!-- Educational capsules -->
     <string name="capsule_seer_title">SEER: cooling with fewer watts</string>
@@ -455,7 +433,6 @@
     <!-- Calculate · Physical coherence advisories -->
     <string name="calc_advisory_title">Technical check</string>
     <string name="calc_advisory_low_power">The BTU/h do not match that wattage: it may be the minimum power or an inflated figure. In Panama a limited compressor takes longer to cool and runs at 100 % without reaching Inverter modulation soon, so real consumption rises.</string>
-    <string name="calc_advisory_low_seer">The SEER is below the minimum of RTCA 23.01.78:20 in force in Panama. The unit will use more energy for every BTU delivered.</string>
     <string name="calc_advisory_high_power">The declared wattage is high for the SEER. Check the rated power on the nameplate and review the breaker and wiring in Recommend.</string>
 
     <!-- AC vs. AC duel and pinned result in Calculate -->
@@ -475,6 +452,11 @@
     <string name="calc_setpoint">Target temperature: %1$d °C</string>
     <string name="menu_duel">AC vs. AC duel</string>
     <string name="menu_duel_subtitle">Two units face to face, a single winner</string>
+    <string name="menu_converter">Ton and kW to BTU converter</string>
+    <string name="menu_converter_subtitle">1 Ton = 12,000 BTU/h · 1 kW = 3,412.14 BTU/h</string>
+    <string name="conv_ton_label">Tons of refrigeration (Ton)</string>
+    <string name="conv_kw_label">Thermal kilowatts (kW)</string>
+    <string name="conv_apply">Use in Calculate</string>
     <string name="duel_shared_title">Shared conditions</string>
     <string name="duel_team_a">Unit A</string>
     <string name="duel_team_b">Unit B</string>

@@ -48,8 +48,6 @@
     <string name="category_appliances">家用电器</string>
     <string name="manual_direct">直接电价</string>
     <string name="manual_receipt">来自电费单</string>
-    <string name="converter_tons">冷吨</string>
-    <string name="converter_kw">热功率 kW</string>
     <string name="converter_amp">安培</string>
     <string name="schedule_night">夜间/凌晨</string>
     <string name="schedule_sunny">白天有阳光</string>
@@ -65,14 +63,12 @@
     <string name="heat_displays">展示柜/照明</string>
 
     <!-- 计算 -->
-    <string name="calc_title">计算</string>
-    <string name="calc_subtitle">选择类别，对比 ENSA 与 Naturgy，按房产保存您的设备。</string>
     <string name="calc_footer">数值为教学估算；电气安装必须由持证技师验证。</string>
     <string name="calc_compare_title">比较配电公司</string>
     <string name="calc_compare_button">比较 ENSA、EDEMET 与 EDECHI</string>
     <string name="calc_compare_cheapest">最省钱</string>
     <string name="calc_compare_diff">最便宜与最贵之间的差额：%1$s</string>
-    <string name="calc_compare_empty">输入设备的 BTU（或扫描 RTCA 标签）即可比较三家配电公司。</string>
+    <string name="calc_compare_empty">输入设备的 BTU 即可比较三家配电公司。</string>
     <string name="calc_manual_hint">使用电费单上的真实电价，而非预置电价表。</string>
     <string name="calc_manual_chip">手动电价</string>
     <string name="calc_identify_equipment">识别设备（可选）</string>
@@ -89,23 +85,13 @@
     <string name="period_month">月（%1$s · %2$d 天）</string>
 
     <string name="calc_missing_chart">输入大于零的 BTU/h 和额定功率以查看对比。</string>
-    <string name="calc_equipment_title">设备数据</string>
-    <string name="calc_equipment_subtitle">RTCA 标签与铭牌换算器合并在一张卡片中。</string>
-    <string name="calc_tab_label">RTCA 标签</string>
-    <string name="calc_tab_converter">铭牌换算器</string>
     <string name="calc_space">空间</string>
     <string name="calc_space_placeholder">客厅、卧室、店铺…</string>
     <string name="calc_inverter_hint">变频调节功率，比定频设备更省电。</string>
     <string name="calc_missing_spec">输入大于零的 BTU/h 和额定功率以计算。</string>
-    <string name="calc_step_capacity">第 1 步 · 容量 (BTU/h)</string>
-    <string name="calc_step_watts">第 2 步 · 耗电功率 (瓦特 W)</string>
-    <string name="calc_step_seer">第 3 步 · SEER 能效</string>
-    <string name="calc_step_hours">第 4 步 · 每日使用小时</string>
     <string name="calc_optional_section">可选：账单、温度与保存</string>
     <string name="calc_comparison">对比</string>
-    <string name="calc_converter_value">数值（%1$s）</string>
     <string name="calc_converter_result">相当于 %1$s。</string>
-    <string name="calc_converter_use">用于标签</string>
     <string name="calc_save_share_title">保存与分享</string>
     <string name="calc_save_share_subtitle">保存到您的分组，并以 PDF 或 PNG 分享报告。</string>
     <string name="calc_saving">保存中…</string>
@@ -128,7 +114,6 @@
     <string name="calc_sim_filters_hint">滤网脏污会使用电量增加约 12 %。</string>
     <string name="settings_back_cd">返回</string>
     <string name="calc_guide_cd">查看阅读指南</string>
-    <string name="calc_guide_label_title">RTCA 标签：读什么</string>
     <string name="calc_guide_plate_title">铭牌：读什么</string>
     <string name="calc_guide_close">知道了</string>
     <string name="calc_sim_schedule">使用时间段</string>
@@ -344,20 +329,13 @@
     <string name="guide_total_value">B/. ________</string>
     <string name="guide_hint">取这两个数值，填入手动电价 → 来自电费单。</string>
 
-    <!-- RTCA 扫描 -->
-    <string name="scanner_title">扫描黄色标签</string>
-    <string name="scanner_intro">将相机对准 RTCA 23.01.78:20 标签。识别在手机本地完成，无需联网。</string>
-    <string name="scanner_camera_error">无法打开相机。</string>
-    <string name="scanner_detected">已检测到标签</string>
-    <string name="scanner_searching">正在查找 BTU/h、W 和 SEER…</string>
-    <string name="scanner_use">使用这些数据</string>
-    <string name="scanner_manual">我想手动输入</string>
-    <string name="scanner_permission">相机仅用于读取标签。应用不保存也不发送照片。</string>
-    <string name="scanner_allow">允许相机</string>
-    <string name="scanner_unavailable">相机不可用</string>
-    <string name="scanner_fallback">%1$s 您可以手动输入标签数据。</string>
-    <string name="scanner_retry">重试</string>
-    <string name="scanner_power">功率</string>
+    <!-- 可收起的结果头与 SEER 能效条 (v0.7.3) -->
+    <string name="calc_header_expand">展开预估电费</string>
+    <string name="calc_header_collapse">收起预估电费</string>
+    <string name="calc_seer_label_very_high">极高效率</string>
+    <string name="calc_seer_label_high">高效率</string>
+    <string name="calc_seer_label_medium">中等效率</string>
+    <string name="calc_seer_label_low">高耗电</string>
 
     <!-- 知识卡 -->
     <string name="capsule_seer_title">SEER：更少瓦数更多冷量</string>
@@ -449,7 +427,6 @@
     <!-- 计算 · 物理一致性提示 -->
     <string name="calc_advisory_title">技术复核</string>
     <string name="calc_advisory_low_power">BTU/h 与功率不匹配：可能是最小功率或虚标数据。在巴拿马，受限的压缩机降温更慢、长时间以 100% 运行，难以尽早进入变频调节，实际耗电会上升。</string>
-    <string name="calc_advisory_low_seer">SEER 低于巴拿马现行的 RTCA 23.01.78:20 最低标准，每交付 1 BTU 将消耗更多电能。</string>
     <string name="calc_advisory_high_power">功率相对 SEER 偏高。请在铭牌上核对额定功率，并在「推荐」中检查断路器和线径。</string>
     <string name="calc_tariff_validity">ASEP 现行费率:%1$s 至 %2$s。</string>
     <string name="home_delete_unit">删除设备</string>
@@ -475,6 +452,11 @@
     <string name="calc_setpoint">目标温度：%1$d °C</string>
     <string name="menu_duel">空调对决</string>
     <string name="menu_duel_subtitle">两台设备面对面，只有一个赢家</string>
+    <string name="menu_converter">吨与千瓦转 BTU 换算器</string>
+    <string name="menu_converter_subtitle">1 Ton = 12,000 BTU/h · 1 kW = 3,412.14 BTU/h</string>
+    <string name="conv_ton_label">制冷吨（Ton）</string>
+    <string name="conv_kw_label">热千瓦（kW）</string>
+    <string name="conv_apply">用于计算</string>
     <string name="duel_shared_title">共享条件</string>
     <string name="duel_team_a">设备 A</string>
     <string name="duel_team_b">设备 B</string>

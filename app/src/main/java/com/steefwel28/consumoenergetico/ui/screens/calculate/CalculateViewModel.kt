@@ -49,7 +49,6 @@ class CalculateViewModel(
         }
 
         viewModelScope.launch {
-            ensureDefaultGroup()
             combine(
                 container.database.propertyGroupDao().observeAll(),
                 container.database.customLocationDao().observeAll(),
@@ -158,20 +157,6 @@ class CalculateViewModel(
         _state.update { it.copy(savedMessage = null, saveError = null) }
     }
 
-    /** Siembra "Mi Casa" en instalaciones nuevas; la migración ya lo hace en v1. */
-    private suspend fun ensureDefaultGroup() {
-        val dao = container.database.propertyGroupDao()
-        if (dao.count() == 0) {
-            dao.insert(
-                PropertyGroupEntity(
-                    nombreGrupo = PropertyGroupEntity.DEFAULT_NAME,
-                    distribuidora = PanamaUtility.ENSA,
-                    consumoBaseKwh = 0.0,
-                ),
-            )
-        }
-    }
-
     private fun whole(value: Double): String = value.toLong().toString()
 
     private fun decimal(value: Double): String =
@@ -209,8 +194,6 @@ class CalculateViewModel(
             simulatedCleanFilters = flag("calc.simCleanFilters", true),
             simulatedSchedule = enum("calc.simSchedule", AcSchedule.NIGHT),
             simulatedHoursPerDay = whole("calc.simHours", 8),
-            converterMode = enum("calc.converterMode", PlateConverterMode.TONS),
-            converterInput = text("calc.converterInput", "1"),
             currentBtuInput = text("calc.currentBtu", "12000"),
             currentWattsInput = text("calc.currentWatts", "1600"),
             currentSeerInput = text("calc.currentSeer", ""),
@@ -245,8 +228,6 @@ class CalculateViewModel(
         h["calc.simCleanFilters"] = state.simulatedCleanFilters
         h["calc.simSchedule"] = state.simulatedSchedule.name
         h["calc.simHours"] = state.simulatedHoursPerDay
-        h["calc.converterMode"] = state.converterMode.name
-        h["calc.converterInput"] = state.converterInput
         h["calc.currentBtu"] = state.currentBtuInput
         h["calc.currentWatts"] = state.currentWattsInput
         h["calc.currentSeer"] = state.currentSeerInput

@@ -5,7 +5,6 @@ import com.steefwel28.consumoenergetico.data.local.db.CustomLocationEntity
 import com.steefwel28.consumoenergetico.data.local.db.PropertyGroupEntity
 import com.steefwel28.consumoenergetico.domain.calculator.AcComparison
 import com.steefwel28.consumoenergetico.domain.calculator.AcConsumptionCalculator
-import com.steefwel28.consumoenergetico.domain.calculator.AcPlateConverter
 import com.steefwel28.consumoenergetico.domain.calculator.AcSchedule
 import com.steefwel28.consumoenergetico.domain.calculator.AcUnitSpec
 import com.steefwel28.consumoenergetico.domain.calculator.AcUsage
@@ -48,12 +47,6 @@ enum class UsagePeriod {
     DAY,
     FORTNIGHT,
     MONTH,
-}
-
-/** Atajo del conversor de placa. */
-enum class PlateConverterMode(val label: String, val unit: String) {
-    TONS("Toneladas", "Ton"),
-    KILOWATTS("kW térmicos", "kW"),
 }
 
 /** Ubicaciones base; "Otros" se guarda en Room para reutilizarse. */
@@ -108,8 +101,6 @@ data class CalculateUiState(
     val simulatedCleanFilters: Boolean = true,
     val simulatedSchedule: AcSchedule = AcSchedule.NIGHT,
     val simulatedHoursPerDay: Int = 8,
-    val converterMode: PlateConverterMode = PlateConverterMode.TONS,
-    val converterInput: String = "1",
     val currentBtuInput: String = "12000",
     val currentWattsInput: String = "1600",
     val currentSeerInput: String = "",
@@ -322,16 +313,6 @@ data class CalculateUiState(
             }.getOrNull()
         }
 
-    val converterBtu: Double?
-        get() {
-            val value = converterInput.toDecimal(0.0001..1_000.0) ?: return null
-            return runCatching {
-                when (converterMode) {
-                    PlateConverterMode.TONS -> AcPlateConverter.tonsToBtuPerHour(value)
-                    PlateConverterMode.KILOWATTS -> AcPlateConverter.thermalKilowattsToBtuPerHour(value)
-                }
-            }.getOrNull()
-        }
 
     val canSave: Boolean get() = spec != null && monthlyKwh != null && electrical != null
 

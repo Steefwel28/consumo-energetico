@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.steefwel28.consumoenergetico.R
@@ -23,6 +24,7 @@ enum class AppDestination(
     RECOMMEND("recomendar", R.string.nav_recommend, Icons.Rounded.TipsAndUpdates),
     HOME("mi-casa", R.string.nav_home, Icons.Rounded.Home),
     DUEL("duelo-ac", R.string.menu_duel, Icons.AutoMirrored.Rounded.CompareArrows),
+    CONVERTER("convertidor", R.string.menu_converter, Icons.Rounded.SwapVert),
     SETTINGS("ajustes", R.string.nav_settings, Icons.Rounded.Settings),
     ;
 
@@ -30,6 +32,6 @@ enum class AppDestination(
         val tabs: List<AppDestination> = listOf(CALCULATE, RECOMMEND, HOME)
 
         /** Destinos del menú `☰` que ocultan la barra de pestañas. */
-        val overlayRoutes: List<String> = listOf(DUEL.route, SETTINGS.route)
+        val overlayRoutes: List<String> = listOf(DUEL.route, CONVERTER.route, SETTINGS.route)
     }
 }

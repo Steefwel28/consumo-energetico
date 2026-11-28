@@ -177,6 +177,7 @@ private fun SharedConditionsCard(
             value = state.hoursPerDay.toFloat(),
             onValueChange = { value ->
                 val hours = value.roundToInt()
+                if (hours != state.hoursPerDay) haptics.dragTick()
                 onUpdate { it.copy(hoursPerDay = hours) }
             },
             valueRange = 1f..24f,

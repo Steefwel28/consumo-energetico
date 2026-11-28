@@ -36,16 +36,8 @@ import com.steefwel28.consumoenergetico.R
 
 /**
  * Guías de lectura dibujadas a plumilla (línea blanca/cian sobre vidrio).
- * Explican qué número copiar de la etiqueta RTCA y de la placa metálica.
+ * Explican qué número copiar de la placa metálica del equipo.
  */
-@Composable
-fun RtcaLabelGuideDialog(onDismiss: () -> Unit) {
-    GuideDialog(
-        title = stringResource(R.string.calc_guide_label_title),
-        onDismiss = onDismiss,
-    ) { RtcaLabelSketch() }
-}
-
 @Composable
 fun NameplateGuideDialog(onDismiss: () -> Unit) {
     GuideDialog(
@@ -90,61 +82,6 @@ private val GuideSurface = Color(0xFF111917).copy(alpha = 0.95f)
 
 private val Ink = Color(0xFFE8FFFA)
 private val InkSoft = Color(0xFF7FE3F7)
-private val LabelAmber = Color(0xFFFFDE7A)
-
-@Composable
-private fun RtcaLabelSketch() {
-    val measurer = rememberTextMeasurer()
-    Canvas(modifier = Modifier.fillMaxWidth().height(180.dp)) {
-        val sheetLeft = size.width * 0.04f
-        val sheetTop = size.height * 0.06f
-        val sheetWidth = size.width * 0.52f
-        val sheetHeight = size.height * 0.88f
-        drawRoundRect(
-            color = LabelAmber.copy(alpha = 0.22f),
-            topLeft = Offset(sheetLeft, sheetTop),
-            size = Size(sheetWidth, sheetHeight),
-            cornerRadius = CornerRadius(10f, 10f),
-        )
-        drawRoundRect(
-            color = Ink.copy(alpha = 0.55f),
-            topLeft = Offset(sheetLeft, sheetTop),
-            size = Size(sheetWidth, sheetHeight),
-            cornerRadius = CornerRadius(10f, 10f),
-            style = Stroke(width = 2.5.dp.toPx()),
-        )
-        // Renglones simulados de la etiqueta.
-        repeat(4) { index ->
-            val y = sheetTop + sheetHeight * (0.16f + index * 0.2f)
-            drawLine(
-                color = Ink.copy(alpha = 0.38f),
-                start = Offset(sheetLeft + 12f, y),
-                end = Offset(sheetLeft + sheetWidth * 0.62f, y),
-                strokeWidth = 2.dp.toPx(),
-            )
-        }
-
-        val textX = size.width * 0.62f
-        annotation(
-            measurer = measurer,
-            text = "BTU/h",
-            textPos = Offset(textX, size.height * 0.16f),
-            target = Offset(sheetLeft + sheetWidth * 0.46f, size.height * 0.22f),
-        )
-        annotation(
-            measurer = measurer,
-            text = "W",
-            textPos = Offset(textX, size.height * 0.48f),
-            target = Offset(sheetLeft + sheetWidth * 0.36f, size.height * 0.54f),
-        )
-        annotation(
-            measurer = measurer,
-            text = "SEER",
-            textPos = Offset(textX, size.height * 0.78f),
-            target = Offset(sheetLeft + sheetWidth * 0.52f, size.height * 0.82f),
-        )
-    }
-}
 
 @Composable
 private fun NameplateSketch() {

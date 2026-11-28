@@ -37,6 +37,11 @@ class PixelHaptics internal constructor(private val haptic: HapticFeedback) {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
+    /** Paso discreto al arrastrar un slider; sin crescendo, solo un tic. */
+    fun dragTick() {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
     fun confirm() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }

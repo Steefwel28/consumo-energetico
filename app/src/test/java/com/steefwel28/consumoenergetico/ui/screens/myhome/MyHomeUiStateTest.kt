@@ -81,4 +81,15 @@ class MyHomeUiStateTest {
         assertTrue(state.unitsByLocation.isEmpty())
         assertNull(state.climatizationSplit)
     }
+
+    @Test
+    fun `la factura estimada es cero cuando no hay consumo`() {
+        val state = MyHomeUiState(groups = listOf(group), selectedGroupId = group.id)
+
+        val summary = state.summaryFor(group)
+
+        assertEquals(0.0, summary.totalBillBalboas, 1e-9)
+        assertEquals(0.0, summary.baseBillBalboas, 1e-9)
+        assertEquals(0.0, summary.addedCostBalboas, 1e-9)
+    }
 }

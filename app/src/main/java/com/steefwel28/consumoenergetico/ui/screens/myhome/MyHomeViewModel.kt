@@ -34,7 +34,6 @@ class MyHomeViewModel(
     val state: StateFlow<MyHomeUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch { ensureDefaultGroup() }
         viewModelScope.launch {
             combine(
                 container.database.propertyGroupDao().observeAll(),
@@ -328,18 +327,5 @@ class MyHomeViewModel(
             spec,
             AcUsage(hoursPerDay = draft.horasUsoDiario.coerceIn(1.0, 24.0)),
         )
-    }
-
-    private suspend fun ensureDefaultGroup() {
-        val dao = container.database.propertyGroupDao()
-        if (dao.count() == 0) {
-            dao.insert(
-                PropertyGroupEntity(
-                    nombreGrupo = PropertyGroupEntity.DEFAULT_NAME,
-                    distribuidora = PanamaUtility.ENSA,
-                    consumoBaseKwh = 0.0,
-                ),
-            )
-        }
     }
 }

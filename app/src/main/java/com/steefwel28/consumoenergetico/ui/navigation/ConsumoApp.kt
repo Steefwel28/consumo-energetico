@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -79,6 +80,7 @@ import com.steefwel28.consumoenergetico.ui.screens.calculate.CalculateUiState
 import com.steefwel28.consumoenergetico.ui.screens.calculate.CalculateViewModel
 import com.steefwel28.consumoenergetico.ui.screens.calculate.CapsulesSheet
 import com.steefwel28.consumoenergetico.ui.screens.calculate.RemoteSimulatorSheet
+import com.steefwel28.consumoenergetico.ui.screens.converter.BtuConverterRoute
 import com.steefwel28.consumoenergetico.ui.screens.duel.AcDuelRoute
 import com.steefwel28.consumoenergetico.ui.screens.myhome.MyHomeRoute
 import com.steefwel28.consumoenergetico.ui.screens.recommend.RecommendRoute
@@ -193,6 +195,11 @@ private fun MainScaffold(
                             launchSingleTop = true
                         }
                     },
+                    onConverter = {
+                        navController.navigate(AppDestination.CONVERTER.route) {
+                            launchSingleTop = true
+                        }
+                    },
                     onSimulator = { showSimulator = true },
                     onCapsules = { showCapsules = true },
                     onSettings = {
@@ -253,6 +260,17 @@ private fun MainScaffold(
                             onBack = { navController.popBackStack() },
                         )
                     }
+                    composable(AppDestination.CONVERTER.route) {
+                        BtuConverterRoute(
+                            onBack = { navController.popBackStack() },
+                            onApply = { btu ->
+                                calculateViewModel.update { it.copy(btuInput = btu.toString()) }
+                                navController.navigate(AppDestination.CALCULATE.route) {
+                                    launchSingleTop = true
+                                }
+                            },
+                        )
+                    }
                     composable(AppDestination.SETTINGS.route) {
                         SettingsRoute(
                             container = container,
@@ -308,6 +326,7 @@ private fun TopMenuBar(
     onExpandedChange: (Boolean) -> Unit,
     simulatorSubtitle: String,
     onDuel: () -> Unit,
+    onConverter: () -> Unit,
     onSimulator: () -> Unit,
     onCapsules: () -> Unit,
     onSettings: () -> Unit,
@@ -403,6 +422,29 @@ private fun TopMenuBar(
                         haptics.tap()
                         onExpandedChange(false)
                         onDuel()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.menu_converter),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.menu_converter_subtitle),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.SwapVert, contentDescription = null)
+                    },
+                    onClick = {
+                        haptics.tap()
+                        onExpandedChange(false)
+                        onConverter()
                     },
                 )
                 DropdownMenuItem(

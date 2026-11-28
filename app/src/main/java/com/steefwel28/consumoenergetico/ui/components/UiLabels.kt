@@ -8,7 +8,6 @@ import com.steefwel28.consumoenergetico.domain.recommender.HeatSource
 import com.steefwel28.consumoenergetico.domain.recommender.SunExposure
 import com.steefwel28.consumoenergetico.ui.screens.calculate.EquipmentCategory
 import com.steefwel28.consumoenergetico.ui.screens.calculate.ManualCostMode
-import com.steefwel28.consumoenergetico.ui.screens.calculate.PlateConverterMode
 
 /**
  * Traduce las etiquetas de los enums de dominio sin meter recursos Android en
@@ -29,13 +28,6 @@ val ManualCostMode.labelRes: Int
     get() = when (this) {
         ManualCostMode.DIRECT_RATE -> R.string.manual_direct
         ManualCostMode.RECEIPT -> R.string.manual_receipt
-    }
-
-@get:StringRes
-val PlateConverterMode.labelRes: Int
-    get() = when (this) {
-        PlateConverterMode.TONS -> R.string.converter_tons
-        PlateConverterMode.KILOWATTS -> R.string.converter_kw
     }
 
 @get:StringRes

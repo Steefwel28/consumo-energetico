@@ -48,8 +48,6 @@
     <string name="category_appliances">Electrodomésticos</string>
     <string name="manual_direct">Tarifa directa</string>
     <string name="manual_receipt">Desde el recibo</string>
-    <string name="converter_tons">Toneladas</string>
-    <string name="converter_kw">kW térmicos</string>
     <string name="converter_amp">Amperios</string>
     <string name="schedule_night">Noche/Madrugada</string>
     <string name="schedule_sunny">Día con sol</string>
@@ -65,14 +63,12 @@
     <string name="heat_displays">Vitrinas/Iluminación</string>
 
     <!-- Calcular -->
-    <string name="calc_title">Calcular</string>
-    <string name="calc_subtitle">Elige la categoría, compara ENSA y Naturgy y guarda tu equipo por propiedad.</string>
     <string name="calc_footer">Los valores son estimaciones educativas; la instalación eléctrica debe validarla un técnico certificado.</string>
     <string name="calc_compare_title">Comparar distribuidoras</string>
     <string name="calc_compare_button">Comparar ENSA vs. EDEMET vs. EDECHI</string>
     <string name="calc_compare_cheapest">La más económica</string>
     <string name="calc_compare_diff">Diferencia entre la más barata y la más cara: %1$s</string>
-    <string name="calc_compare_empty">Ingresa los BTU del equipo (o escanea la etiqueta RTCA) para comparar las tres distribuidoras.</string>
+    <string name="calc_compare_empty">Ingresa los BTU del equipo para comparar las tres distribuidoras.</string>
     <string name="calc_tariff_validity">Pliego ASEP vigente: %1$s a %2$s.</string>
     <string name="calc_manual_hint">Usa la tarifa real de tu factura en vez del pliego precargado.</string>
     <string name="calc_manual_chip">Tarifa manual</string>
@@ -90,23 +86,13 @@
     <string name="period_month">Mes (%1$s · %2$d días)</string>
 
     <string name="calc_missing_chart">Completa BTU/h y potencia nominal mayores que cero para ver la comparativa.</string>
-    <string name="calc_equipment_title">Datos del equipo</string>
-    <string name="calc_equipment_subtitle">Etiqueta RTCA y conversor de placa en una sola tarjeta.</string>
-    <string name="calc_tab_label">Etiqueta RTCA</string>
-    <string name="calc_tab_converter">Conversor de placa</string>
     <string name="calc_space">Espacio</string>
     <string name="calc_space_placeholder">Sala, recámara, local…</string>
     <string name="calc_inverter_hint">Modula la potencia y gasta menos que un equipo On/Off.</string>
     <string name="calc_missing_spec">Completa BTU/h y potencia nominal mayores que cero para calcular.</string>
-    <string name="calc_step_capacity">Paso 1 · Capacidad (BTU/h)</string>
-    <string name="calc_step_watts">Paso 2 · Consumo eléctrico (Watts / W)</string>
-    <string name="calc_step_seer">Paso 3 · Eficiencia SEER</string>
-    <string name="calc_step_hours">Paso 4 · Horas de uso al día</string>
     <string name="calc_optional_section">Opcional: recibo, temperatura y guardado</string>
     <string name="calc_comparison">Comparación</string>
-    <string name="calc_converter_value">Valor en %1$s</string>
     <string name="calc_converter_result">Equivale a %1$s.</string>
-    <string name="calc_converter_use">Usar en la etiqueta</string>
     <string name="calc_save_share_title">Guardar y compartir</string>
     <string name="calc_save_share_subtitle">Guarda en tu grupo y comparte la ficha en PDF o PNG.</string>
     <string name="calc_saving">Guardando…</string>
@@ -129,7 +115,6 @@
     <string name="calc_sim_filters_hint">Un filtro sucio sube el consumo cerca de 12 %.</string>
     <string name="settings_back_cd">Volver</string>
     <string name="calc_guide_cd">Ver guía de lectura</string>
-    <string name="calc_guide_label_title">Etiqueta RTCA: qué leer</string>
     <string name="calc_guide_plate_title">Placa metálica: qué leer</string>
     <string name="calc_guide_close">Entendido</string>
     <string name="calc_sim_schedule">Franja horaria</string>
@@ -345,20 +330,13 @@
     <string name="guide_total_value">B/. ________</string>
     <string name="guide_hint">Toma estos dos valores y escríbelos en Costo Manual → Desde el recibo.</string>
 
-    <!-- Escáner RTCA -->
-    <string name="scanner_title">Escanear etiqueta amarilla</string>
-    <string name="scanner_intro">Apunta la cámara a la etiqueta RTCA 23.01.78:20. La lectura ocurre en tu teléfono, sin internet.</string>
-    <string name="scanner_camera_error">No se pudo abrir la cámara.</string>
-    <string name="scanner_detected">Etiqueta detectada</string>
-    <string name="scanner_searching">Buscando BTU/h, W y SEER…</string>
-    <string name="scanner_use">Usar estos datos</string>
-    <string name="scanner_manual">Prefiero escribirlo a mano</string>
-    <string name="scanner_permission">Necesitamos la cámara solo para leer la etiqueta. La app no guarda ni envía fotos.</string>
-    <string name="scanner_allow">Permitir cámara</string>
-    <string name="scanner_unavailable">La cámara no está disponible</string>
-    <string name="scanner_fallback">%1$s Puedes escribir los datos de la etiqueta a mano.</string>
-    <string name="scanner_retry">Reintentar</string>
-    <string name="scanner_power">Potencia</string>
+    <!-- Cabecera retraible y etiqueta SEER (v0.7.3) -->
+    <string name="calc_header_expand">Desplegar costo estimado</string>
+    <string name="calc_header_collapse">Contraer costo estimado</string>
+    <string name="calc_seer_label_very_high">Eficiencia Muy Alta</string>
+    <string name="calc_seer_label_high">Eficiencia Alta</string>
+    <string name="calc_seer_label_medium">Eficiencia Media</string>
+    <string name="calc_seer_label_low">Alto Consumo</string>
 
     <!-- Cápsulas educativas -->
     <string name="capsule_seer_title">SEER: frío con menos watts</string>
@@ -455,7 +433,6 @@
     <!-- Calcular · Avisos de coherencia física -->
     <string name="calc_advisory_title">Revisión técnica</string>
     <string name="calc_advisory_low_power">Los BTU/h no cuadran con esa potencia: puede ser la potencia mínima del equipo o un dato inflado. En Panamá, un compresor limitado tarda más en enfriar y trabaja al 100 % sin entrar pronto en modulación Inverter, así que el consumo real sube.</string>
-    <string name="calc_advisory_low_seer">El SEER está por debajo del mínimo RTCA 23.01.78:20 vigente en Panamá. El equipo gastará más energía por cada BTU entregado.</string>
     <string name="calc_advisory_high_power">La potencia declarada es alta frente al SEER. Verifica la potencia nominal en la placa y revisa el breaker y el cable en Recomendar.</string>
 
     <!-- Duelo AC vs. AC y resultado anclado en Calcular -->
@@ -475,6 +452,11 @@
     <string name="calc_setpoint">Temperatura objetivo: %1$d °C</string>
     <string name="menu_duel">Duelo AC vs. AC</string>
     <string name="menu_duel_subtitle">Dos equipos cara a cara, un solo ganador</string>
+    <string name="menu_converter">Convertidor Ton y kW a BTU</string>
+    <string name="menu_converter_subtitle">1 Ton = 12,000 BTU/h · 1 kW = 3,412.14 BTU/h</string>
+    <string name="conv_ton_label">Toneladas de refrigeración (Ton)</string>
+    <string name="conv_kw_label">Kilowatts térmicos (kW)</string>
+    <string name="conv_apply">Usar en Calcular</string>
     <string name="duel_shared_title">Condiciones compartidas</string>
     <string name="duel_team_a">Equipo A</string>
     <string name="duel_team_b">Equipo B</string>

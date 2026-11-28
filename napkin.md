@@ -35,6 +35,10 @@
 ## Domain Behavior Guardrails
 1. **[2026-11-28] Potencia se estima en un solo lugar**
    Do instead: use `PowerEstimator.fromBtu(btu, seer, isInverter)` (`W = BTU/h ÷ EER`, Inverter `EER = 0.875 × SEER`); never reintroduce `BTU/(SEER*0.293)` or `btu/3.4`.
+1b. **[2026-11-28] Mi Casa arranca vacío y la factura sin consumo es B/. 0.00**
+   Do instead: no reintroducir `ensureDefaultGroup` en ningún ViewModel (el grupo se crea al guardar: `CalculateViewModel.save` o el diálogo de Mi Casa); en `MyHomeUiState.summaryFor`, si `consumoBaseKwh + addedKwh <= 0.0` devuelve `TariffEstimate.copy(totalBillBalboas = 0.0, …)` (testado) — nunca cobrar el cargo fijo sin consumo.
+1c. **[2026-11-28] El convertidor Ton/kW→BTU vive en su propia pantalla**
+   Do instead: `domain.calculator.AcPlateConverter` (12,000 / 3,412.142, ya testado en `AcConsumptionCalculatorTest`) alimenta `ui/screens/converter/BtuConverterScreen.kt`, destino `CONVERTER` del menú `☰`; no volver a meter `converterMode`/`converterInput` en `CalculateUiState`.
 2. **[2026-11-28] Pliego ASEP vigente 1 sep–31 dic 2026**
    Do instead: ENSA fijo 2.76 / 0.17737 / 0.24666 / 0.27005; Naturgy EDEMET fijo 3.17 / 0.17624 / 0.23177 / 0.25027; EDECHI fijo 3.04 / 0.19175 / 0.25341 / 0.27486; show `validFrom`/`validTo` in UI. Por diseño EDEMET ≤ ENSA y EDECHI es la más cara en cada escalón: en tests de comparativa el mínimo siempre es EDEMET y el máximo EDECHI; ENSA jamás es el mínimo.
 3. **[2026-11-28] `LocaleNumber` must treat a leading zero as decimal**
@@ -55,18 +59,18 @@
    Do instead: never reintroduce `LocalLiquidGlass`/haze blur; floating layers (nav bar, menu, sheets) use solid `surfaceContainer` with 24.dp shapes.
 2. **[2026-11-28] Distributor/brand colors come from `LocalExtendedColors`, never `isSystemInDarkTheme()`**
    Do instead: `ExtendedColors(ensa, edemet, edechi, warningContainer, onWarningContainer)` provided by `ConsumoEnergeticoTheme`; screens read `LocalExtendedColors.current` (waves, duel bars, AboutCard uses M3 `primaryContainer` roles).
-3. **[2026-11-28] Haptics: system engine, but never on sliders or long-press**
-   Do instead: `LocalHapticFeedback.current` with `Confirm`, `Reject`, `SegmentTick`, `ToggleOn`/`ToggleOff` for taps and switches; no direct `Vibrator`, no `VIBRATE` permission. `pixelChargeHaptics` was deleted in v0.7.2-beta — sliders drag silently and long-presses carry no crescendo.
+3. **[2026-11-28] Haptics: system engine; sliders tick per integer step**
+   Do instead: `LocalHapticFeedback` via `rememberPixelHaptics()`; taps `tap()`/`confirm()`, and every `Slider` fires `haptics.dragTick()` only when the rounded int changes (`if (hours != state.hoursPerDay)`); long-presses carry no crescendo.
 4. **[2026-11-28] Splash haptics still follow the 2 s timeline**
    Do instead: stage 1 `SegmentTick`, stage 2 two `SegmentTick`, stage 3 ramp ticks, `Confirm` at 2000 ms with `1.0 → 1.12` bounce.
 5. **[2026-11-23] `Float * Dp` does not compile**
    Do instead: write `dp * float` (e.g. `8.dp * (1f - eased)`), never `(1f - eased) * 8.dp`.
-6. **[2026-11-28] `HOURS_STEP_INDEX` must match the LazyColumn order in `CalculateScreen`**
-   Do instead: constant is `5` since v0.7.2-beta (items: 0 título, 1 categoría, 2 paso 1 BTU, 3 paso 2 Watts, 4 paso 3 SEER, 5 paso 4 horas, 6 opcional, 7 conversor, 8 guardar/compartir, 9 footer); re-check after any reorder.
+6. **[2026-11-28] Calcular: una sola tarjeta de entrada; sin índice de scroll**
+   Do instead: desde v0.7.3-beta el LazyColumn es 0 `EquipmentInputsCard` (chips BTU + campo, Watts, SEER + etiqueta energética `SeerEfficiencyLabel` + horas), 1 `OptionalInputsCard`, 2 `SaveAndShareCard`, 3 footer; `HOURS_STEP_INDEX` se borró — no reintroducir scroll automático al paso de horas.
 7. **[2026-11-28] `rememberSaveable` se importa desde `runtime.saveable`**
    Do instead: `import androidx.compose.runtime.saveable.rememberSaveable`; la ruta `androidx.compose.runtime.rememberSaveable` no existe y rompe `compileDebugKotlin`.
-8. **[2026-11-28] Calcular flows 0 → 4; extras live in one collapsed card**
-   Do instead: paso 0 (cabecera fija: costo, chips, periodo, botón "Comparación"), pasos 1-4 como tarjetas numeradas; consumo base, costo manual, temperatura, espacio/marca y "Guardar en Mi Casa" plegados en `OptionalInputsCard`. Quick chips leen `CalculateUiState.BTU_QUICK_VALUES` (testado).
+8. **[2026-11-28] Calcular: cabecera retraible; extras en una tarjeta plegada**
+   Do instead: `ResultCard` colapsa con `rememberSaveable` (franja con B/. + kWh + `utility.shortName`); desplegada muestra chips ENSA/EDEMET/EDECHI, vigencia, monto, `PeriodSegmented` y "Comparación". Consumo base, costo manual, temperatura, espacio/marca y "Guardar en Mi Casa" plegados en `OptionalInputsCard`. Quick chips leen `CalculateUiState.BTU_QUICK_VALUES` (testado).
 9. **[2026-11-28] Updater hits the releases LIST, prereleases included**
    Do instead: `GITHUB_RELEASES_API` ends in `/releases`; `GitHubReleaseChecker.selectLatestRelease(payload, skipped)` ignores drafts, considers pre-releases and falls through skipped versions; header `User-Agent: ConsumoEnergetico-App`.
 10. **[2026-11-28] ViewModels persist user inputs via `SavedStateHandle`**

@@ -101,11 +101,22 @@ data class MyHomeUiState(
         val addedKwh = units
             .filter { it.groupId == group.id }
             .sumOf { it.consumoEstimadoKwhMes }
-        return PanamaTariffEngine.estimate(
+        val estimate = PanamaTariffEngine.estimate(
             mode = TariffMode.Tiered(group.distribuidora),
             baseKwh = group.consumoBaseKwh,
             addedKwh = addedKwh,
         )
+        // Sin equipos ni recibo cargado la factura estimada es B/. 0.00:
+        // el cargo fijo solo se cobra cuando existe consumo real.
+        return if (group.consumoBaseKwh + addedKwh <= 0.0) {
+            estimate.copy(
+                baseBillBalboas = 0.0,
+                totalBillBalboas = 0.0,
+                addedCostBalboas = 0.0,
+            )
+        } else {
+            estimate
+        }
     }
 
     val summary: TariffEstimate?
