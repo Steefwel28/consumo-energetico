@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -299,13 +301,19 @@ private fun ResultCard(
     val extended = LocalExtendedColors.current
     var compareOpen by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(true) }
+    // Teclado abierto => la cabecera se auto-plega a la franja compacta de
+    // una sola línea (Distribuidora · B/. · kWh) mientras se escribe; al
+    // cerrar el teclado se restaura el estado previo del usuario (`expanded`
+    // nunca se sobreescribe, así que sobrevive al ciclo del IME).
+    val imeVisible = WindowInsets.isImeVisible
+    val showExpanded = expanded && !imeVisible
     val compareChevron by animateFloatAsState(
         targetValue = if (compareOpen) 180f else 0f,
         animationSpec = PixelSpringSnappy,
         label = "compare-chevron",
     )
     val expandChevron by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
+        targetValue = if (showExpanded) 180f else 0f,
         animationSpec = PixelSpringSnappy,
         label = "header-chevron",
     )
@@ -326,7 +334,7 @@ private fun ResultCard(
         modifier = Modifier.padding(horizontal = 20.dp),
     ) {
         // Franja compacta: monto, kWh y distribuidora activa en una línea.
-        AnimatedVisibility(visible = !expanded) {
+        AnimatedVisibility(visible = !showExpanded) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -364,7 +372,7 @@ private fun ResultCard(
                 )
             }
         }
-        AnimatedVisibility(visible = expanded) {
+        AnimatedVisibility(visible = showExpanded) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -485,7 +493,7 @@ private fun ResultCard(
                 }
             }
         }
-        AnimatedVisibility(visible = compareOpen && expanded) {
+        AnimatedVisibility(visible = compareOpen && showExpanded) {
             DistributorComparisonBody(state = state)
         }
     }
@@ -1856,7 +1864,7 @@ private fun CalculateUiState.toReportData(context: Context): ReportData? {
     val naturgy = naturgySideEstimate ?: return null
     val ensaCost = ensa.addedCostBalboas
     val naturgyCost = naturgy.addedCostBalboas
-    val displayCost = primaryMonthlyCost ?: minOf(ensaCost, naturgyCost)
+    val displayCost = monthlyCost ?: minOf(ensaCost, naturgyCost)
     val narrative = context.getString(
         if (cleanFilters) R.string.report_narrative_clean else R.string.report_narrative_dirty,
         spaceName.ifBlank { context.getString(R.string.report_default_space) },

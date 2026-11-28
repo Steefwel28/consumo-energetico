@@ -12,8 +12,8 @@ android {
         applicationId = "com.steefwel28.consumoenergetico"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.7.3-beta"
+        versionCode = 9
+        versionName = "0.7.4-beta"
 
         buildConfigField("String", "AUTHOR_SIGNATURE", "\"steefwel28\"")
         buildConfigField(

@@ -258,19 +258,6 @@ data class CalculateUiState(
 
     val tariffValidTo: String get() = PanamaTariffEngine.VALID_TO
 
-    /** Costo de la vista activa; en VS, el menor de los dos pliegos. */
-    val primaryMonthlyCost: Double?
-        get() = when (chartMode) {
-            TariffComparison.ENSA ->
-                if (manualCost) tariffEstimate?.addedCostBalboas else ensaEstimate?.addedCostBalboas
-            TariffComparison.NATURGY ->
-                if (manualCost) tariffEstimate?.addedCostBalboas else naturgySideEstimate?.addedCostBalboas
-            TariffComparison.VS -> listOfNotNull(
-                ensaEstimate?.addedCostBalboas,
-                naturgySideEstimate?.addedCostBalboas,
-            ).minOrNull()
-        }
-
     val monthlyCost: Double? get() = tariffEstimate?.addedCostBalboas
 
     val electrical: ElectricalSpec?
@@ -334,7 +321,7 @@ data class CalculateUiState(
     fun reportNarrative(): String {
         val spec = spec ?: return ""
         val kwh = monthlyKwh ?: return ""
-        val cost = primaryMonthlyCost ?: return ""
+        val cost = monthlyCost ?: return ""
         val filters = if (cleanFilters) {
             "Mantén los filtros limpios y el termostato en 24 °C: cada grado extra cerca de 18 °C suma casi 6 % al consumo."
         } else {

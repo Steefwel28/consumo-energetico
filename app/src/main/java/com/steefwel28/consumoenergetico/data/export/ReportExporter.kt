@@ -198,11 +198,7 @@ private class ReportSheet(
             top = top,
             width = tileWidth,
             value = "B/. " + decimal(report.displayMonthlyBalboas),
-            label = if (report.comparison == TariffComparison.VS) {
-                text(R.string.report_lower_cost)
-            } else {
-                text(R.string.report_equipment_cost)
-            },
+            label = text(R.string.report_equipment_cost),
         )
         y = top + 62f
     }
