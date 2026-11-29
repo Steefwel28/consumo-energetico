@@ -37,11 +37,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -87,8 +86,6 @@ import com.steefwel28.consumoenergetico.R
 import com.steefwel28.consumoenergetico.core.di.AppContainer
 import com.steefwel28.consumoenergetico.data.export.ReportData
 import com.steefwel28.consumoenergetico.data.export.ReportExporter
-import com.steefwel28.consumoenergetico.domain.calculator.AcSchedule
-import com.steefwel28.consumoenergetico.domain.calculator.AcUsage
 import com.steefwel28.consumoenergetico.domain.calculator.PanamaUtility
 import com.steefwel28.consumoenergetico.domain.calculator.TariffComparison
 import com.steefwel28.consumoenergetico.domain.calculator.TariffEstimate
@@ -665,6 +662,7 @@ private fun EquipmentInputsCard(
             value = state.seerInput,
             onValueChange = { value -> onUpdate { it.copy(seerInput = value) } },
             placeholder = hints.seer,
+            info = stringResource(R.string.calc_seer_info),
             imeAction = ImeAction.Done,
             onImeAction = { keyboard?.hide() },
             modifier = Modifier
@@ -1207,11 +1205,12 @@ private fun SaveAndShareCard(
 }
 
 /**
- * Hoja del simulador abierta desde el menú superior `☰`, fuera del scroll de
- * Calcular. Reutiliza el mismo estado para que el consumo en vivo responda.
+ * Hoja "Cara a cara" abierta desde el menú superior `☰`, fuera del scroll de
+ * Calcular. Compara el equipo actual con uno nuevo ultraeficiente y estima
+ * el ahorro mensual y el retorno de la inversión.
  */
 @Composable
-fun RemoteSimulatorSheet(
+fun FaceToFaceSheet(
     state: CalculateUiState,
     onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
     onDismiss: () -> Unit,
@@ -1224,181 +1223,16 @@ fun RemoteSimulatorSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = stringResource(R.string.calc_simulator_title),
+                text = stringResource(R.string.calc_face_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                text = stringResource(R.string.calc_simulator_subtitle),
+                text = stringResource(R.string.calc_face_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SimulatorContent(state = state, onUpdate = onUpdate)
+            FaceToFace(state = state, onUpdate = onUpdate)
         }
-    }
-}
-
-@Composable
-private fun SimulatorContent(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-) {
-    var selectedTab by remember { mutableStateOf(0) }
-    val haptics = rememberPixelHaptics()
-
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        listOf(
-            stringResource(R.string.calc_sim_remote),
-            stringResource(R.string.calc_sim_face),
-        ).forEachIndexed { index, label ->
-            SegmentedButton(
-                selected = selectedTab == index,
-                onClick = {
-                    haptics.tap()
-                    selectedTab = index
-                },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-            ) {
-                Text(label)
-            }
-        }
-    }
-    if (selectedTab == 0) {
-        RemoteControl(state = state, onUpdate = onUpdate)
-    } else {
-        FaceToFace(state = state, onUpdate = onUpdate)
-    }
-}
-
-@Composable
-private fun RemoteControl(
-    state: CalculateUiState,
-    onUpdate: ((CalculateUiState) -> CalculateUiState) -> Unit,
-) {
-    val haptics = rememberPixelHaptics()
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        IconButton(
-            onClick = {
-                haptics.tap()
-                onUpdate {
-                    it.copy(
-                        simulatedSetpointCelsius =
-                            (it.simulatedSetpointCelsius - 1).coerceAtLeast(AcUsage.SIMULATOR_MIN_CELSIUS),
-                    )
-                }
-            },
-            enabled = state.simulatedSetpointCelsius > AcUsage.SIMULATOR_MIN_CELSIUS,
-        ) {
-            Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.calc_sim_lower))
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = AppFormat.temperature(
-                    state.simulatedSetpointCelsius,
-                    state.unitPreferences.temperature,
-                ),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.calc_sim_thermostat),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        IconButton(
-            onClick = {
-                haptics.tap()
-                onUpdate {
-                    it.copy(
-                        simulatedSetpointCelsius =
-                            (it.simulatedSetpointCelsius + 1).coerceAtMost(AcUsage.SIMULATOR_MAX_CELSIUS),
-                    )
-                }
-            },
-            enabled = state.simulatedSetpointCelsius < AcUsage.SIMULATOR_MAX_CELSIUS,
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.calc_sim_raise))
-        }
-    }
-
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MetricTile(
-            label = stringResource(R.string.calc_sim_consumption),
-            value = state.simulatedMonthlyKwh?.let(AppFormat::kwh) ?: "—",
-            modifier = Modifier.weight(1f),
-        )
-        MetricTile(
-            label = stringResource(R.string.calc_sim_bill),
-            value = state.simulatedMonthlyCost?.let(AppFormat::balboas) ?: "—",
-            modifier = Modifier.weight(1f),
-            highlight = true,
-        )
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.calc_sim_filters), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(R.string.calc_sim_filters_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(
-            checked = state.simulatedCleanFilters,
-            onCheckedChange = { checked ->
-                haptics.tap()
-                onUpdate { it.copy(simulatedCleanFilters = checked) }
-            },
-        )
-    }
-
-    Text(text = stringResource(R.string.calc_sim_schedule), style = MaterialTheme.typography.titleMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AcSchedule.entries.forEach { schedule ->
-            FilterChip(
-                selected = state.simulatedSchedule == schedule,
-                onClick = {
-                    haptics.tap()
-                    onUpdate { it.copy(simulatedSchedule = schedule) }
-                },
-                label = { Text(stringResource(schedule.labelRes)) },
-            )
-        }
-    }
-
-    Text(
-        text = stringResource(R.string.calculate_hours, state.simulatedHoursPerDay),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Slider(
-        value = state.simulatedHoursPerDay.toFloat(),
-        onValueChange = { value ->
-            val hours = value.roundToInt()
-            if (hours != state.simulatedHoursPerDay) haptics.dragTick()
-            onUpdate { it.copy(simulatedHoursPerDay = hours) }
-        },
-        valueRange = 1f..24f,
-        steps = 22,
-    )
-    Text(
-        text = stringResource(R.string.calc_sim_note),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (state.simulatedMonthlyKwh == null) {
-        Text(
-            text = stringResource(R.string.calc_sim_missing),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -1431,6 +1265,7 @@ private fun FaceToFace(
             label = stringResource(R.string.calc_face_seer),
             value = state.currentSeerInput,
             onValueChange = { value -> onUpdate { it.copy(currentSeerInput = value) } },
+            info = stringResource(R.string.calc_seer_info),
             modifier = Modifier.weight(1f),
         )
         Switch(

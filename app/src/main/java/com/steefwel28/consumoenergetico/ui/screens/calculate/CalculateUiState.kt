@@ -97,10 +97,6 @@ data class CalculateUiState(
     val cleanFilters: Boolean = true,
     val schedule: AcSchedule = AcSchedule.NIGHT,
     val hoursPerDay: Int = AcConsumptionCalculator.DEFAULT_HOURS_PER_DAY.toInt(),
-    val simulatedSetpointCelsius: Int = 24,
-    val simulatedCleanFilters: Boolean = true,
-    val simulatedSchedule: AcSchedule = AcSchedule.NIGHT,
-    val simulatedHoursPerDay: Int = 8,
     val currentBtuInput: String = "12000",
     val currentWattsInput: String = "1600",
     val currentSeerInput: String = "",
@@ -138,8 +134,8 @@ data class CalculateUiState(
         get() = AcUsage(
             hoursPerDay = hoursPerDay.coerceIn(1, 24).toDouble(),
             setpointCelsius = setpointCelsius.coerceIn(
-                AcUsage.SIMULATOR_MIN_CELSIUS,
-                AcUsage.SIMULATOR_MAX_CELSIUS,
+                AcUsage.COMFORT_MIN_CELSIUS,
+                AcUsage.COMFORT_MAX_CELSIUS,
             ),
             schedule = schedule,
             dirtyFilters = !cleanFilters,
@@ -176,29 +172,6 @@ data class CalculateUiState(
     /** Consumo que se pinta y se exporta para el periodo elegido. */
     val periodKwh: Double?
         get() = monthlyKwh?.times(periodFactor)
-
-    /** Uso del simulador; vive aparte para no mover la gráfica principal. */
-    val simulatedUsage: AcUsage
-        get() = AcUsage(
-            hoursPerDay = simulatedHoursPerDay.coerceIn(1, 24).toDouble(),
-            setpointCelsius = simulatedSetpointCelsius.coerceIn(
-                AcUsage.SIMULATOR_MIN_CELSIUS,
-                AcUsage.SIMULATOR_MAX_CELSIUS,
-            ),
-            schedule = simulatedSchedule,
-            dirtyFilters = !simulatedCleanFilters,
-        )
-
-    val simulatedMonthlyKwh: Double?
-        get() = spec?.let { AcConsumptionCalculator.monthlyKwh(it, simulatedUsage, daysInMonth.toDouble()) }
-
-    val simulatedTariffEstimate: TariffEstimate?
-        get() {
-            val mode = tariffMode ?: return null
-            return estimateFor(mode, simulatedMonthlyKwh)
-        }
-
-    val simulatedMonthlyCost: Double? get() = simulatedTariffEstimate?.addedCostBalboas
 
     val tariffMode: TariffMode?
         get() = when {

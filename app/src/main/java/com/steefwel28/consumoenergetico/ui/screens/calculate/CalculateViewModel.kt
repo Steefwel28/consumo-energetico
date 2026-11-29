@@ -190,10 +190,6 @@ class CalculateViewModel(
             cleanFilters = flag("calc.cleanFilters", true),
             schedule = enum("calc.schedule", AcSchedule.NIGHT),
             hoursPerDay = whole("calc.hours", AcConsumptionCalculator.DEFAULT_HOURS_PER_DAY.toInt()),
-            simulatedSetpointCelsius = whole("calc.simSetpoint", 24),
-            simulatedCleanFilters = flag("calc.simCleanFilters", true),
-            simulatedSchedule = enum("calc.simSchedule", AcSchedule.NIGHT),
-            simulatedHoursPerDay = whole("calc.simHours", 8),
             currentBtuInput = text("calc.currentBtu", "12000"),
             currentWattsInput = text("calc.currentWatts", "1600"),
             currentSeerInput = text("calc.currentSeer", ""),
@@ -224,10 +220,6 @@ class CalculateViewModel(
         h["calc.cleanFilters"] = state.cleanFilters
         h["calc.schedule"] = state.schedule.name
         h["calc.hours"] = state.hoursPerDay
-        h["calc.simSetpoint"] = state.simulatedSetpointCelsius
-        h["calc.simCleanFilters"] = state.simulatedCleanFilters
-        h["calc.simSchedule"] = state.simulatedSchedule.name
-        h["calc.simHours"] = state.simulatedHoursPerDay
         h["calc.currentBtu"] = state.currentBtuInput
         h["calc.currentWatts"] = state.currentWattsInput
         h["calc.currentSeer"] = state.currentSeerInput

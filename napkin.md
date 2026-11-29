@@ -31,14 +31,18 @@
    Do instead: use a single `%` in non-formatted strings (`calc_sim_filters_hint`); keep `%%` only where the string is passed through `String.format`.
 5. **[2026-11-23] Git diff warnings about LF→CRLF are noise**
    Do instead: ignore `LF will be replaced by CRLF` lines in `git diff` output.
+6. **[2026-11-29] Unescaped apostrophe in `values-en/strings.xml` fails AAPT**
+   Do instead: write `\'` for every `'` in English string resources (e.g. `Panama\'s`); a plain apostrophe breaks `mergeDebugResources` with "does not contain a valid string resource".
 
 ## Domain Behavior Guardrails
-1. **[2026-11-28] Potencia se estima en un solo lugar**
-   Do instead: use `PowerEstimator.fromBtu(btu, seer, isInverter)` (`W = BTU/h ÷ EER`, Inverter `EER = 0.875 × SEER`); never reintroduce `BTU/(SEER*0.293)` or `btu/3.4`.
+1. **[2026-11-29] Potencia se estima en un solo lugar**
+   Do instead: use `PowerEstimator.fromBtu(btu, seer, isInverter)` (`W = BTU/h ÷ EER`, Inverter `EER = 0.875 × tropicalEffectiveSeer(seer)`); `tropicalEffectiveSeer` derratea SEER ≥ 24 a 21.5–23.0 (curva `21.5 + 0.5×(SEER−24)`, tope 23.0) por clima húmedo y se aplica igual en `AcConsumptionCalculator.dailyKwh` rama Inverter; SEER 15–23 jamás se altera; never reintroduce `BTU/(SEER*0.293)` or `btu/3.4`.
 1b. **[2026-11-28] Mi Casa arranca vacío y la factura sin consumo es B/. 0.00**
-   Do instead: no reintroducir `ensureDefaultGroup` en ningún ViewModel (el grupo se crea al guardar: `CalculateViewModel.save` o el diálogo de Mi Casa); en `MyHomeUiState.summaryFor`, si `consumoBaseKwh + addedKwh <= 0.0` devuelve `TariffEstimate.copy(totalBillBalboas = 0.0, …)` (testado) — nunca cobrar el cargo fijo sin consumo.
+   Do instead: no reintroducir `ensureDefaultGroup` en ningún ViewModel (el grupo se crea al guardar: `CalculateViewModel.save` o el diálogo de Mi Casa); en `MyHomeUiState.summaryFor`, si `consumoBaseKwh + addedKwh <= 0.0` devuelve `TariffEstimate.copy(totalBillBalboas = 0.0, …)` (testado) — nunca cobrar el cargo fijo sin consumo. Manifest v0.7.4-beta: `allowBackup="false"` + `fullBackupContent="false"` — Auto Backup de Drive jamás restaura DBs viejas tras reinstalar; no volver a `true`.
 1c. **[2026-11-28] El convertidor Ton/kW→BTU vive en su propia pantalla**
    Do instead: `domain.calculator.AcPlateConverter` (12,000 / 3,412.142, ya testado en `AcConsumptionCalculatorTest`) alimenta `ui/screens/converter/BtuConverterScreen.kt`, destino `CONVERTER` del menú `☰`; no volver a meter `converterMode`/`converterInput` en `CalculateUiState`.
+1d. **[2026-11-29] El Simulador de Control Remoto fue eliminado (v0.7.5-beta)**
+   Do instead: la hoja del menú `☰` es solo **Cara a cara** (`FaceToFaceSheet` en CalculateScreen, sin selector segmentado, sin termostato/filtros/franja/horas simuladas); no reintroducir `calc_sim_*` ni campos `simulated*`. El verificador RTCA vive en `domain/rtca/RtcaLabelVerifier` (SEER 16 `< 21,300` / SEER 15 `>= 21,300` / EER 10.9 ventana, Wt/We 4.68/4.39/3.19) con pantalla `ui/screens/rtca/RtcaLabelScreen.kt`, destino `RTCA`.
 2. **[2026-11-28] Pliego ASEP vigente 1 sep–31 dic 2026**
    Do instead: ENSA fijo 2.76 / 0.17737 / 0.24666 / 0.27005; Naturgy EDEMET fijo 3.17 / 0.17624 / 0.23177 / 0.25027; EDECHI fijo 3.04 / 0.19175 / 0.25341 / 0.27486; show `validFrom`/`validTo` in UI. Por diseño EDEMET ≤ ENSA y EDECHI es la más cara en cada escalón: en tests de comparativa el mínimo siempre es EDEMET y el máximo EDECHI; ENSA jamás es el mínimo.
 3. **[2026-11-28] `LocaleNumber` must treat a leading zero as decimal**
@@ -70,7 +74,7 @@
 7. **[2026-11-28] `rememberSaveable` se importa desde `runtime.saveable`**
    Do instead: `import androidx.compose.runtime.saveable.rememberSaveable`; la ruta `androidx.compose.runtime.rememberSaveable` no existe y rompe `compileDebugKotlin`.
 8. **[2026-11-28] Calcular: cabecera retraible; extras en una tarjeta plegada**
-   Do instead: `ResultCard` colapsa con `rememberSaveable` (franja con B/. + kWh + `utility.shortName`); desplegada muestra chips ENSA/EDEMET/EDECHI, vigencia, monto, `PeriodSegmented` y "Comparación". Consumo base, costo manual, temperatura, espacio/marca y "Guardar en Mi Casa" plegados en `OptionalInputsCard`. Quick chips leen `CalculateUiState.BTU_QUICK_VALUES` (testado).
+   Do instead: `ResultCard` colapsa con `rememberSaveable` (franja con B/. + kWh + `utility.shortName`); desplegada muestra chips ENSA/EDEMET/EDECHI, vigencia, monto, `PeriodSegmented` y "Comparación". Consumo base, costo manual, temperatura, espacio/marca y "Guardar en Mi Casa" plegados en `OptionalInputsCard`. Quick chips leen `CalculateUiState.BTU_QUICK_VALUES` (testado). v0.7.4-beta: teclado abierto (`WindowInsets.isImeVisible`) fuerza la franja compacta via `showExpanded = expanded && !imeVisible`, nunca sobreescribir `expanded` del usuario; la ficha PNG/PDF usa el mismo `monthlyCost` de pantalla (`toReportData` + `reportNarrative`), `primaryMonthlyCost` fue borrado — no reintroducir el min(ENSA,Naturgy) del modo VS.
 9. **[2026-11-28] Updater hits the releases LIST, prereleases included**
    Do instead: `GITHUB_RELEASES_API` ends in `/releases`; `GitHubReleaseChecker.selectLatestRelease(payload, skipped)` ignores drafts, considers pre-releases and falls through skipped versions; header `User-Agent: ConsumoEnergetico-App`.
 10. **[2026-11-28] ViewModels persist user inputs via `SavedStateHandle`**

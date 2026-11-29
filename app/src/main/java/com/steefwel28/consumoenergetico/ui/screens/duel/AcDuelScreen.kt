@@ -292,6 +292,7 @@ private fun DuelTeamCard(
                 value = seer,
                 onValueChange = onSeer,
                 placeholder = "21",
+                info = stringResource(R.string.calc_seer_info),
                 modifier = Modifier.weight(1f),
             )
             NumberField(

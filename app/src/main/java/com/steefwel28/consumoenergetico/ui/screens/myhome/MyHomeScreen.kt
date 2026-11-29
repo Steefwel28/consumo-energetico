@@ -980,7 +980,7 @@ private fun UnitDialog(
         val estimate = estimatedMonthlyKwh(
             btu = btu,
             watts = LocaleNumber.parse(wattsInput),
-            seer = LocaleNumber.parse(seerInput),
+            seer = LocaleNumber.parse(seerInput)?.takeIf { it in 1.0..40.0 },
             inverter = inverter,
             hours = (LocaleNumber.parse(hoursInput) ?: 8.0).coerceIn(1.0, 24.0),
         )
@@ -1002,7 +1002,7 @@ private fun UnitDialog(
                     ubicacion = chosenLocation,
                     btu = btu ?: 0,
                     watts = LocaleNumber.parse(wattsInput),
-                    seer = LocaleNumber.parse(seerInput),
+                    seer = LocaleNumber.parse(seerInput)?.takeIf { it in 1.0..40.0 },
                     inverter = inverter,
                     horasUsoDiario = (LocaleNumber.parse(hoursInput) ?: 8.0).coerceIn(1.0, 24.0),
                     consumoKwhMes = LocaleNumber.parse(consumoInput),

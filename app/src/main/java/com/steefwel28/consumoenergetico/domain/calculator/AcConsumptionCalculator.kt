@@ -58,10 +58,7 @@ enum class AcSchedule(val label: String, val multiplier: Double) {
 }
 
 /**
- * Hábitos de uso ingresados en el Simulador de Control Remoto.
- *
- * El simulador ofrece [SIMULATOR_MIN_CELSIUS] a [SIMULATOR_MAX_CELSIUS];
- * el rango del motor es más amplio para tolerar entradas manuales.
+ * Hábitos de uso del equipo: horas, termostato, franja y filtros.
  */
 @CraftedBy("steefwel28")
 data class AcUsage(
@@ -80,8 +77,10 @@ data class AcUsage(
     companion object {
         const val MIN_SETPOINT_CELSIUS = 16
         const val MAX_SETPOINT_CELSIUS = 30
-        const val SIMULATOR_MIN_CELSIUS = 18
-        const val SIMULATOR_MAX_CELSIUS = 26
+
+        /** Rango de confort ofrecido por el slider de temperatura: 18–26 °C. */
+        const val COMFORT_MIN_CELSIUS = 18
+        const val COMFORT_MAX_CELSIUS = 26
     }
 }
 
@@ -124,7 +123,10 @@ object AcConsumptionCalculator {
 
         val daily = if (unit.inverter) {
             val deliveredBtuPerHour = unit.btuPerHour * INVERTER_PART_LOAD * load
-            deliveredBtuPerHour * usage.hoursPerDay / unit.seerBtuPerWatt / 1000.0
+            // Clima tropical húmedo: la carga latente derratea los SEER de
+            // ultra-eficiencia (>= 24) hacia el rango práctico 21.5–23.0.
+            deliveredBtuPerHour * usage.hoursPerDay /
+                PowerEstimator.tropicalEffectiveSeer(unit.seerBtuPerWatt) / 1000.0
         } else {
             val duty = (NON_INVERTER_DUTY_CYCLE * load).coerceIn(0.0, 1.0)
             unit.nominalWatts / 1000.0 * usage.hoursPerDay * duty

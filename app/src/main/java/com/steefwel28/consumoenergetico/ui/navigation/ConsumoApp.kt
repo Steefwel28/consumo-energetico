@@ -24,8 +24,9 @@ import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SettingsRemote
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -79,11 +80,12 @@ import com.steefwel28.consumoenergetico.ui.screens.calculate.CalculateRoute
 import com.steefwel28.consumoenergetico.ui.screens.calculate.CalculateUiState
 import com.steefwel28.consumoenergetico.ui.screens.calculate.CalculateViewModel
 import com.steefwel28.consumoenergetico.ui.screens.calculate.CapsulesSheet
-import com.steefwel28.consumoenergetico.ui.screens.calculate.RemoteSimulatorSheet
+import com.steefwel28.consumoenergetico.ui.screens.calculate.FaceToFaceSheet
 import com.steefwel28.consumoenergetico.ui.screens.converter.BtuConverterRoute
 import com.steefwel28.consumoenergetico.ui.screens.duel.AcDuelRoute
 import com.steefwel28.consumoenergetico.ui.screens.myhome.MyHomeRoute
 import com.steefwel28.consumoenergetico.ui.screens.recommend.RecommendRoute
+import com.steefwel28.consumoenergetico.ui.screens.rtca.RtcaLabelRoute
 import com.steefwel28.consumoenergetico.ui.screens.settings.SettingsRoute
 import com.steefwel28.consumoenergetico.ui.screens.splash.ExpressiveSplashScreen
 import kotlinx.coroutines.Dispatchers
@@ -166,7 +168,7 @@ private fun MainScaffold(
     calculateViewModel: CalculateViewModel,
 ) {
     val calculateState by calculateViewModel.state.collectAsStateWithLifecycle()
-    var showSimulator by rememberSaveable { mutableStateOf(false) }
+    var showFaceToFace by rememberSaveable { mutableStateOf(false) }
     var showCapsules by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val currentRoute by navController.currentBackStackEntryAsState()
@@ -189,7 +191,7 @@ private fun MainScaffold(
                     pendingUpdate = pendingUpdate,
                     expanded = menuOpen,
                     onExpandedChange = { menuOpen = it },
-                    simulatorSubtitle = calculateState.simulatorSubtitle(),
+                    comparisonSubtitle = calculateState.comparisonSubtitle(),
                     onDuel = {
                         navController.navigate(AppDestination.DUEL.route) {
                             launchSingleTop = true
@@ -200,7 +202,12 @@ private fun MainScaffold(
                             launchSingleTop = true
                         }
                     },
-                    onSimulator = { showSimulator = true },
+                    onRtca = {
+                        navController.navigate(AppDestination.RTCA.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onFaceToFace = { showFaceToFace = true },
                     onCapsules = { showCapsules = true },
                     onSettings = {
                         navController.navigate(AppDestination.SETTINGS.route) {
@@ -271,6 +278,9 @@ private fun MainScaffold(
                             },
                         )
                     }
+                    composable(AppDestination.RTCA.route) {
+                        RtcaLabelRoute(onBack = { navController.popBackStack() })
+                    }
                     composable(AppDestination.SETTINGS.route) {
                         SettingsRoute(
                             container = container,
@@ -295,11 +305,11 @@ private fun MainScaffold(
         }
     }
 
-    if (showSimulator) {
-        RemoteSimulatorSheet(
-            state = calculateState.simulatorSeed(),
+    if (showFaceToFace) {
+        FaceToFaceSheet(
+            state = calculateState.faceToFaceSeed(),
             onUpdate = calculateViewModel::update,
-            onDismiss = { showSimulator = false },
+            onDismiss = { showFaceToFace = false },
         )
     }
     if (showCapsules) {
@@ -307,12 +317,12 @@ private fun MainScaffold(
     }
 }
 
-/** Si las casillas siguen vacías, el simulador arranca con 12,000 BTU · SEER 21. */
-private fun CalculateUiState.simulatorSeed(): CalculateUiState =
+/** Si las casillas siguen vacías, Cara a cara arranca con 12,000 BTU · SEER 21. */
+private fun CalculateUiState.faceToFaceSeed(): CalculateUiState =
     if (spec != null) this else copy(btuInput = "12000", wattsInput = "", seerInput = "21")
 
-private fun CalculateUiState.simulatorSubtitle(): String {
-    val seeded = simulatorSeed()
+private fun CalculateUiState.comparisonSubtitle(): String {
+    val seeded = faceToFaceSeed()
     val btu = seeded.btu ?: 12_000.0
     val seer = seeded.seer ?: 21.0
     return "${AppFormat.btuNumber(btu)} BTU · SEER ${AppFormat.decimal(seer)}"
@@ -324,10 +334,11 @@ private fun TopMenuBar(
     pendingUpdate: Boolean,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    simulatorSubtitle: String,
+    comparisonSubtitle: String,
     onDuel: () -> Unit,
     onConverter: () -> Unit,
-    onSimulator: () -> Unit,
+    onRtca: () -> Unit,
+    onFaceToFace: () -> Unit,
     onCapsules: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -451,23 +462,46 @@ private fun TopMenuBar(
                     text = {
                         Column {
                             Text(
-                                text = stringResource(R.string.menu_simulator),
+                                text = stringResource(R.string.menu_rtca),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = simulatorSubtitle,
+                                text = stringResource(R.string.menu_rtca_subtitle),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.SettingsRemote, contentDescription = null)
+                        Icon(Icons.Rounded.Verified, contentDescription = null)
                     },
                     onClick = {
                         haptics.tap()
                         onExpandedChange(false)
-                        onSimulator()
+                        onRtca()
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                text = stringResource(R.string.menu_face_to_face),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = comparisonSubtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Savings, contentDescription = null)
+                    },
+                    onClick = {
+                        haptics.tap()
+                        onExpandedChange(false)
+                        onFaceToFace()
                     },
                 )
                 DropdownMenuItem(

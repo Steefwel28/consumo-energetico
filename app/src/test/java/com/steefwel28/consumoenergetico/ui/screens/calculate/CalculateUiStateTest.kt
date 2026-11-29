@@ -230,18 +230,6 @@ class CalculateUiStateTest {
     }
 
     @Test
-    fun `el simulador no altera el consumo principal de la grafica`() {
-        val base = baseState()
-        val simulated = base.copy(
-            simulatedSetpointCelsius = 18,
-            simulatedCleanFilters = false,
-        )
-
-        assertEquals(base.monthlyKwh!!, simulated.monthlyKwh!!, 0.0000001)
-        assertTrue(simulated.simulatedMonthlyKwh!! > base.simulatedMonthlyKwh!!)
-    }
-
-    @Test
     fun `la comparativa arranca en VS para mostrar ambas tarifas`() {
         val state = CalculateUiState()
 

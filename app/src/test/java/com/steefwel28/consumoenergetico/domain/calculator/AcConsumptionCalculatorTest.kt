@@ -3,6 +3,7 @@ package com.steefwel28.consumoenergetico.domain.calculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AcConsumptionCalculatorTest {
@@ -68,5 +69,21 @@ class AcConsumptionCalculatorTest {
         assertThrows(IllegalArgumentException::class.java) {
             night.copy(setpointCelsius = 35)
         }
+    }
+
+    @Test
+    fun `el seer ultra converge al rango tropical humedo`() {
+        val ultra = AcUnitSpec(btuPerHour = 12_000.0, nominalWatts = 1_000.0, seer = 28.0, inverter = true)
+        val capped = AcUnitSpec(btuPerHour = 12_000.0, nominalWatts = 1_000.0, seer = 23.0, inverter = true)
+        assertEquals(
+            AcConsumptionCalculator.monthlyKwh(capped, night),
+            AcConsumptionCalculator.monthlyKwh(ultra, night),
+            1e-9,
+        )
+        val standard = AcUnitSpec(btuPerHour = 12_000.0, nominalWatts = 1_000.0, seer = 21.8, inverter = true)
+        assertTrue(
+            AcConsumptionCalculator.monthlyKwh(standard, night) >
+                AcConsumptionCalculator.monthlyKwh(ultra, night),
+        )
     }
 }
