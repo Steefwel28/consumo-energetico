@@ -30,10 +30,12 @@ class ElectricalSpecAdvisorTest {
         val spec = ElectricalSpecAdvisor.advise(12_000)
         assertEquals("AVTEK SPC-PEBAS-B230", spec.protector.brandAndModel)
         assertEquals(2_100, spec.protector.joules)
-        assertEquals("10 s", spec.protector.reconnectLabel)
+        assertEquals(SurgeProtectorReconnect.TEN_SECONDS, spec.protector.reconnect)
+        assertEquals(SurgeProtectorKind.INVERTER_LINE, spec.protector.kind)
         assertEquals("Forza FVP-6630B", spec.alternativeProtector?.brandAndModel)
         assertEquals(880, spec.alternativeProtector?.joules)
-        assertNull(spec.voltageNote)
+        assertEquals(SurgeProtectorKind.INVERTER_ALTERNATIVE, spec.alternativeProtector?.kind)
+        assertTrue(spec.isInverter)
     }
 
     @Test
@@ -43,9 +45,10 @@ class ElectricalSpecAdvisorTest {
         assertFalse(spec.isInverter)
         assertEquals("AVTEK SPC-PABB-B230", spec.protector.brandAndModel)
         assertEquals(525, spec.protector.joules)
-        assertEquals("3 min", spec.protector.reconnectLabel)
+        assertEquals(SurgeProtectorReconnect.THREE_MINUTES, spec.protector.reconnect)
+        assertEquals(SurgeProtectorKind.CONVENTIONAL_LINE, spec.protector.kind)
         assertNull(spec.alternativeProtector)
-        assertTrue(spec.voltageNote!!.contains("110 V"))
+        assertTrue(!spec.isInverter)
     }
 
     @Test
@@ -85,17 +88,15 @@ class ElectricalSpecAdvisorTest {
 
     @Test
     fun `tuberia dentro del kit estandar no genera alerta`() {
-        assertNull(ElectricalSpecAdvisor.advise(12_000, pipeDistanceMeters = 3.0).installationAlert)
+        assertNull(ElectricalSpecAdvisor.advise(12_000, pipeDistanceMeters = 3.0).pipeLengthText)
     }
 
     @Test
     fun `tuberia sobre tres metros alerta cobre extra y ajuste de gas`() {
-        val alert = requireNotNull(
-            ElectricalSpecAdvisor.advise(12_000, pipeDistanceMeters = 6.5).installationAlert,
+        val pipeLengthText = requireNotNull(
+            ElectricalSpecAdvisor.advise(12_000, pipeDistanceMeters = 6.5).pipeLengthText,
         )
-        assertTrue(alert.contains("6.5 m"))
-        assertTrue(alert.contains("tubería de cobre adicional"))
-        assertTrue(alert.contains("gas refrigerante"))
+        assertEquals("6.5 m", pipeLengthText)
     }
 
     @Test

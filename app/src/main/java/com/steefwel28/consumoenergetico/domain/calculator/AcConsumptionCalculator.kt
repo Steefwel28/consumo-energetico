@@ -78,9 +78,9 @@ data class AcUsage(
         const val MIN_SETPOINT_CELSIUS = 16
         const val MAX_SETPOINT_CELSIUS = 30
 
-        /** Rango de confort ofrecido por el slider de temperatura: 18–26 °C. */
-        const val COMFORT_MIN_CELSIUS = 18
-        const val COMFORT_MAX_CELSIUS = 26
+        /** Rango del slider de temperatura: 16–30 °C. */
+        const val COMFORT_MIN_CELSIUS = 16
+        const val COMFORT_MAX_CELSIUS = 30
     }
 }
 
@@ -112,9 +112,23 @@ object AcConsumptionCalculator {
     const val DAYS_PER_MONTH = 30.0
     const val DEFAULT_HOURS_PER_DAY = 8.0
 
-    // Carga promedio de un split bien dimensionado en clima tropical.
-    private const val INVERTER_PART_LOAD = 0.55
     private const val NON_INVERTER_DUTY_CYCLE = 0.75
+
+    // Curva Inverter de 3 tramos por sesión diaria en clima cálido-húmedo:
+    // tramo 1 (0–25 min) al 100 % de potencia nominal bajando calor y humedad
+    // del aire; tramo 2 (25 min–3 h) climatiza la inercia térmica de paredes
+    // y muebles a ~65–70 % del nominal; tramo 3 (>3 h) crucero estable mínimo
+    // según el SEER efectivo del equipo.
+    const val INVERTER_PHASE1_HOURS = 0.42
+    const val INVERTER_PHASE2_END_HOURS = 3.0
+
+    /** Tramo 2: 70 % del nominal en SEER 15 bajando a 65 % en SEER 28. */
+    fun inverterWallPowerFraction(effectiveSeer: Double): Double =
+        0.70 - 0.05 * ((effectiveSeer - 15.0).coerceIn(0.0, 13.0) / 13.0)
+
+    /** Tramo 3: crucero de 40 % en SEER 15 bajando a 30 % en SEER 23. */
+    fun inverterCruisePowerFraction(effectiveSeer: Double): Double =
+        (0.40 - 0.0125 * (effectiveSeer - 15.0)).coerceIn(0.25, 0.40)
 
     /** Energía de un día completo con los hábitos indicados. */
     fun dailyKwh(unit: AcUnitSpec, usage: AcUsage): Double {
@@ -122,11 +136,19 @@ object AcConsumptionCalculator {
         val filter = if (usage.dirtyFilters) 1.0 + DIRTY_FILTER_PENALTY else 1.0
 
         val daily = if (unit.inverter) {
-            val deliveredBtuPerHour = unit.btuPerHour * INVERTER_PART_LOAD * load
             // Clima tropical húmedo: la carga latente derratea los SEER de
             // ultra-eficiencia (>= 24) hacia el rango práctico 21.5–23.0.
-            deliveredBtuPerHour * usage.hoursPerDay /
-                PowerEstimator.tropicalEffectiveSeer(unit.seerBtuPerWatt) / 1000.0
+            val effectiveSeer = PowerEstimator.tropicalEffectiveSeer(unit.seerBtuPerWatt)
+            val phase1 = usage.hoursPerDay.coerceAtMost(INVERTER_PHASE1_HOURS)
+            val phase2 = (usage.hoursPerDay.coerceAtMost(INVERTER_PHASE2_END_HOURS) -
+                INVERTER_PHASE1_HOURS).coerceAtLeast(0.0)
+            val phase3 = (usage.hoursPerDay - INVERTER_PHASE2_END_HOURS).coerceAtLeast(0.0)
+            val deliveredBtu = unit.btuPerHour * load * (
+                phase1 +
+                    phase2 * inverterWallPowerFraction(effectiveSeer) +
+                    phase3 * inverterCruisePowerFraction(effectiveSeer)
+                )
+            deliveredBtu / effectiveSeer / 1000.0
         } else {
             val duty = (NON_INVERTER_DUTY_CYCLE * load).coerceIn(0.0, 1.0)
             unit.nominalWatts / 1000.0 * usage.hoursPerDay * duty

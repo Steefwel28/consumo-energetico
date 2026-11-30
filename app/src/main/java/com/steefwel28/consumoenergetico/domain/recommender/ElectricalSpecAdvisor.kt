@@ -4,18 +4,24 @@ import com.steefwel28.consumoenergetico.core.signature.CraftedBy
 import com.steefwel28.consumoenergetico.domain.units.LengthUnit
 import com.steefwel28.consumoenergetico.domain.units.UnitConverter
 
+/** Retardo de reconexión impreso por el fabricante; la UI lo traduce. */
+enum class SurgeProtectorReconnect { TEN_SECONDS, THREE_MINUTES, ADJUSTABLE }
+
+/** Tipo de protector recomendado; la UI traduce cada descripción. */
+enum class SurgeProtectorKind { INVERTER_LINE, INVERTER_ALTERNATIVE, CONVENTIONAL_LINE }
+
 /**
  * Protector de voltaje real de taller en Panamá.
  *
- * [joules] es la energía que absorbe el varistor; [reconnectLabel] el retardo
+ * [joules] es la energía que absorbe el varistor; [reconnect] el retardo
  * de reconexión impreso por el fabricante.
  */
 @CraftedBy("steefwel28")
 data class SurgeProtector(
     val brandAndModel: String,
     val joules: Int,
-    val reconnectLabel: String,
-    val description: String,
+    val reconnect: SurgeProtectorReconnect,
+    val kind: SurgeProtectorKind,
 )
 
 /** Ficha rápida de instalación eléctrica para el equipo elegido. */
@@ -26,13 +32,11 @@ data class ElectricalSpec(
     val breakerAmps: Int,
     val wireGauge: String,
     /** `null` cuando la tubería cabe en el kit estándar de 3 m (10 ft). */
-    val installationAlert: String?,
+    val pipeLengthText: String?,
     val isInverter: Boolean,
     val protector: SurgeProtector,
     /** Alternativa comercial de línea directa, cuando existe. */
     val alternativeProtector: SurgeProtector?,
-    /** Nota excepcional de 110 V para equipos viejos No-Inverter. */
-    val voltageNote: String?,
 )
 
 /**
@@ -76,23 +80,22 @@ object ElectricalSpecAdvisor {
     private val inverterProtector = SurgeProtector(
         brandAndModel = "AVTEK SPC-PEBAS-B230",
         joules = 2_100,
-        reconnectLabel = "10 s",
-        description = "Protector de línea directa (borneras) para Inverter, 220 V, 30 A. " +
-            "También se consigue como PBAS-B230-LED.",
+        reconnect = SurgeProtectorReconnect.TEN_SECONDS,
+        kind = SurgeProtectorKind.INVERTER_LINE,
     )
 
     private val inverterAlternative = SurgeProtector(
         brandAndModel = "Forza FVP-6630B",
         joules = 880,
-        reconnectLabel = "15 s / 30 s / 3 min ajustable",
-        description = "Alternativa de línea directa para Inverter, 220 V, 30 A, con retardo ajustable.",
+        reconnect = SurgeProtectorReconnect.ADJUSTABLE,
+        kind = SurgeProtectorKind.INVERTER_ALTERNATIVE,
     )
 
     private val conventionalProtector = SurgeProtector(
         brandAndModel = "AVTEK SPC-PABB-B230",
         joules = 525,
-        reconnectLabel = "3 min",
-        description = "Protector convencional de línea directa para equipos No-Inverter, 220 V.",
+        reconnect = SurgeProtectorReconnect.THREE_MINUTES,
+        kind = SurgeProtectorKind.CONVENTIONAL_LINE,
     )
 
     /**
@@ -116,10 +119,8 @@ object ElectricalSpecAdvisor {
 
         val bracket = brackets.first { btuPerHour <= it.maxBtu }
         val watts = nominalWatts ?: bracket.typicalWatts
-        val alert = if (pipeDistanceMeters > LINE_SET_STANDARD_METERS) {
-            "La tubería de ${UnitConverter.formatLength(pipeDistanceMeters, LengthUnit.METERS)} " +
-                "supera el kit estándar de 3 m (10 ft): requerirá tubería de cobre adicional " +
-                "y posible ajuste de gas refrigerante."
+        val pipeLengthText = if (pipeDistanceMeters > LINE_SET_STANDARD_METERS) {
+            UnitConverter.formatLength(pipeDistanceMeters, LengthUnit.METERS)
         } else {
             null
         }
@@ -129,14 +130,10 @@ object ElectricalSpecAdvisor {
             estimatedAmps = watts / STANDARD_VOLTAGE,
             breakerAmps = bracket.breakerAmps,
             wireGauge = bracket.wireGauge,
-            installationAlert = alert,
+            pipeLengthText = pipeLengthText,
             isInverter = inverter,
             protector = if (inverter) inverterProtector else conventionalProtector,
             alternativeProtector = if (inverter) inverterAlternative else null,
-            voltageNote = if (inverter) null else {
-                "Solo los equipos viejos No-Inverter pueden venir en 110 V: en ese caso usa un " +
-                    "protector de enchufe de 110 V; el split moderno es 220 V."
-            },
         )
     }
 }

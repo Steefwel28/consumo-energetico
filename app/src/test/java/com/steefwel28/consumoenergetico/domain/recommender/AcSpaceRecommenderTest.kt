@@ -83,7 +83,9 @@ class AcSpaceRecommenderTest {
             details = SpaceDetails(people = 5),
         )
         assertEquals(19_650.0, recommendation.exactBtu, 1e-9)
-        assertEquals("5 personas habituales", recommendation.factors.single().label)
+        val peopleFactor = recommendation.factors.single()
+        assertEquals(BtuFactorKind.PEOPLE, peopleFactor.kind)
+        assertEquals(5, peopleFactor.people)
         assertEquals(24_000, recommendation.commercialBtu)
     }
 
@@ -116,7 +118,9 @@ class AcSpaceRecommenderTest {
             details = SpaceDetails(pipeDistance = 10.0),
         )
         assertEquals(19_800.0, recommendation.exactBtu, 1e-9)
-        assertTrue(recommendation.factors.single().label.startsWith("Tubería larga"))
+        val pipeFactor = recommendation.factors.single()
+        assertEquals(BtuFactorKind.PIPE_LENGTH, pipeFactor.kind)
+        assertTrue(pipeFactor.pipeLengthText.isNotEmpty())
     }
 
     @Test

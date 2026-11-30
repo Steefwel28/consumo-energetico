@@ -13,6 +13,7 @@ import com.steefwel28.consumoenergetico.R
 import com.steefwel28.consumoenergetico.core.signature.CraftedBy
 import com.steefwel28.consumoenergetico.domain.calculator.TariffComparison
 import com.steefwel28.consumoenergetico.domain.recommender.ElectricalSpec
+import com.steefwel28.consumoenergetico.ui.components.labelRes
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -365,7 +366,7 @@ private class ReportSheet(
                 R.string.report_protector,
                 spec.protector.brandAndModel,
                 surgeText(spec.protector.joules),
-                spec.protector.reconnectLabel,
+                context.getString(spec.protector.reconnect.labelRes),
             ),
         )
         spec.alternativeProtector?.let { alternative ->
@@ -374,18 +375,18 @@ private class ReportSheet(
                     R.string.report_alternative,
                     alternative.brandAndModel,
                     surgeText(alternative.joules),
-                    alternative.reconnectLabel,
+                    context.getString(alternative.reconnect.labelRes),
                 ),
             )
         }
-        spec.voltageNote?.let { note ->
-            wrapped(note, muted, CONTENT_WIDTH).forEach { line ->
+        if (!spec.isInverter) {
+            wrapped(context.getString(R.string.electrical_voltage_note), muted, CONTENT_WIDTH).forEach { line ->
                 canvas.drawText(line, MARGIN, y, muted)
                 y += 12f
             }
         }
-        spec.installationAlert?.let { alert ->
-            wrapped(alert, muted, CONTENT_WIDTH).forEach { line ->
+        spec.pipeLengthText?.let { length ->
+            wrapped(context.getString(R.string.electrical_pipe_alert, length), muted, CONTENT_WIDTH).forEach { line ->
                 canvas.drawText(line, MARGIN, y, muted)
                 y += 12f
             }

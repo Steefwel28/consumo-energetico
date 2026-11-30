@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -69,7 +70,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -86,6 +92,7 @@ import com.steefwel28.consumoenergetico.R
 import com.steefwel28.consumoenergetico.core.di.AppContainer
 import com.steefwel28.consumoenergetico.data.export.ReportData
 import com.steefwel28.consumoenergetico.data.export.ReportExporter
+import com.steefwel28.consumoenergetico.domain.calculator.AcConsumptionCalculator
 import com.steefwel28.consumoenergetico.domain.calculator.PanamaUtility
 import com.steefwel28.consumoenergetico.domain.calculator.TariffComparison
 import com.steefwel28.consumoenergetico.domain.calculator.TariffEstimate
@@ -298,6 +305,7 @@ private fun ResultCard(
     val extended = LocalExtendedColors.current
     var compareOpen by rememberSaveable { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(true) }
+    var costInfoOpen by rememberSaveable { mutableStateOf(false) }
     // Teclado abierto => la cabecera se auto-plega a la franja compacta de
     // una sola línea (Distribuidora · B/. · kWh) mientras se escribe; al
     // cerrar el teclado se restaura el estado previo del usuario (`expanded`
@@ -326,9 +334,18 @@ private fun ResultCard(
         UsagePeriod.MONTH -> R.string.calc_result_title
     }
 
+    if (costInfoOpen) {
+        CostInfoDialog(onDismiss = { costInfoOpen = false })
+    }
+
     SectionCard(
         title = stringResource(titleRes),
         modifier = Modifier.padding(horizontal = 20.dp),
+        onInfo = {
+            haptics.tap()
+            costInfoOpen = true
+        },
+        infoDescription = stringResource(R.string.calc_cost_info_title),
     ) {
         // Franja compacta: monto, kWh y distribuidora activa en una línea.
         AnimatedVisibility(visible = !showExpanded) {
@@ -1752,5 +1769,128 @@ private fun CalculateScreenPreview() {
             onSave = { _ -> },
             onDismissSaveResult = {},
         )
+    }
+}
+
+/**
+ * Diálogo (i) junto a "Costo estimado": gráfica Canvas de la curva Inverter
+ * en 3 tramos (pico, paredes, crucero) contra un aire convencional On/Off,
+ * con la explicación breve del comportamiento real en el clima húmedo de
+ * Panamá. Colores del tema: se adapta a modo claro y oscuro.
+ */
+@Composable
+private fun CostInfoDialog(onDismiss: () -> Unit) {
+    PixelDialog(
+        title = stringResource(R.string.calc_cost_info_title),
+        confirmLabel = stringResource(R.string.common_understood),
+        onConfirm = onDismiss,
+        onDismissRequest = onDismiss,
+    ) {
+        Text(
+            text = stringResource(R.string.calc_cost_info_body),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        InverterPowerCurveChart(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CurveLegendRow(
+                color = MaterialTheme.colorScheme.primary,
+                dashed = false,
+                label = stringResource(R.string.calc_cost_chart_inverter),
+            )
+            CurveLegendRow(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                dashed = true,
+                label = stringResource(R.string.calc_cost_chart_conventional),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.calc_cost_phase_peak),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.calc_cost_phase_walls),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.calc_cost_phase_cruise),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Muestra de 8 h: la curva usa los factores reales del motor con SEER 21.8. */
+@Composable
+private fun InverterPowerCurveChart(modifier: Modifier = Modifier) {
+    val inverterColor = MaterialTheme.colorScheme.primary
+    val conventionalColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val referenceSeer = 21.8
+    val phase1Hours = AcConsumptionCalculator.INVERTER_PHASE1_HOURS.toFloat()
+    val phase2Hours = AcConsumptionCalculator.INVERTER_PHASE2_END_HOURS.toFloat()
+    val wallPower = AcConsumptionCalculator.inverterWallPowerFraction(referenceSeer).toFloat()
+    val cruisePower = AcConsumptionCalculator.inverterCruisePowerFraction(referenceSeer).toFloat()
+    Canvas(modifier = modifier) {
+        val top = size.height * 0.06f
+        val bottom = size.height * 0.94f
+        fun x(hours: Float) = hours / 8f * size.width
+        fun y(fraction: Float) = bottom - fraction * (bottom - top)
+
+        // Línea base y guías verticales en los cambios de tramo.
+        drawLine(gridColor, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 2f)
+        listOf(phase1Hours, phase2Hours).forEach { hours ->
+            drawLine(gridColor, Offset(x(hours), top), Offset(x(hours), bottom), strokeWidth = 2f)
+        }
+
+        // Convencional: ciclos On/Off al 100 % de potencia (punteado).
+        drawLine(
+            conventionalColor,
+            Offset(x(0f), y(1f)),
+            Offset(x(8f), y(1f)),
+            strokeWidth = 5f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f)),
+        )
+
+        // Inverter: pico al 100 %, paredes al ~65-70 %, crucero mínimo.
+        val curve = Path().apply {
+            moveTo(x(0f), y(1f))
+            lineTo(x(phase1Hours), y(1f))
+            lineTo(x(0.8f), y(wallPower))
+            lineTo(x(phase2Hours), y(wallPower))
+            lineTo(x(3.4f), y(cruisePower))
+            lineTo(x(8f), y(cruisePower))
+        }
+        drawPath(curve, inverterColor, style = Stroke(width = 6f, cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+private fun CurveLegendRow(color: Color, dashed: Boolean, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Canvas(modifier = Modifier.size(width = 28.dp, height = 4.dp)) {
+            drawLine(
+                color,
+                Offset(0f, size.height / 2f),
+                Offset(size.width, size.height / 2f),
+                strokeWidth = 5f,
+                pathEffect = if (dashed) {
+                    PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+                } else {
+                    null
+                },
+            )
+        }
+        Text(text = label, style = MaterialTheme.typography.bodySmall)
     }
 }

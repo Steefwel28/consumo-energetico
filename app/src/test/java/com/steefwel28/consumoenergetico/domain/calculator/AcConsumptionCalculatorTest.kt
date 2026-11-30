@@ -14,7 +14,8 @@ class AcConsumptionCalculatorTest {
 
     @Test
     fun `el inverter consume menos que el ciclo on off`() {
-        assertEquals(121.44, AcConsumptionCalculator.monthlyKwh(inverter, night), 1e-9)
+        // 8 h: 25 min al 100 % + 2,58 h de paredes al 70 % + 5 h de crucero al 40 %.
+        assertEquals(116.6376, AcConsumptionCalculator.monthlyKwh(inverter, night), 1e-9)
         assertEquals(165.6, AcConsumptionCalculator.monthlyKwh(nonInverter, night), 1e-9)
     }
 
@@ -41,9 +42,9 @@ class AcConsumptionCalculatorTest {
             investmentBalboas = 300.0,
             balboasPerKwh = 0.25,
         )
-        assertEquals(11.04, comparison.monthlySavingsBalboas, 1e-9)
-        assertEquals(132.48, comparison.annualSavingsBalboas, 1e-9)
-        assertEquals(300.0 / 11.04, comparison.paybackMonths!!, 1e-9)
+        assertEquals(12.2406, comparison.monthlySavingsBalboas, 1e-9)
+        assertEquals(146.8872, comparison.annualSavingsBalboas, 1e-9)
+        assertEquals(300.0 / 12.2406, comparison.paybackMonths!!, 1e-9)
     }
 
     @Test
@@ -69,6 +70,24 @@ class AcConsumptionCalculatorTest {
         assertThrows(IllegalArgumentException::class.java) {
             night.copy(setpointCelsius = 35)
         }
+    }
+
+    @Test
+    fun `la curva inverter pesa sus tres tramos por sesion diaria`() {
+        val quickBlast = AcUsage(
+            hoursPerDay = AcConsumptionCalculator.INVERTER_PHASE1_HOURS,
+            setpointCelsius = 24,
+            schedule = AcSchedule.MIXED,
+        )
+        // 25 min al 100 % del nominal: sin tramo de paredes ni crucero.
+        assertEquals(
+            12_000.0 * AcConsumptionCalculator.INVERTER_PHASE1_HOURS / 12.0 / 1000.0,
+            AcConsumptionCalculator.dailyKwh(inverter, quickBlast),
+            1e-12,
+        )
+        // Paredes 70 % en SEER 15; crucero 30 % en SEER 23 derrateado.
+        assertEquals(0.70, AcConsumptionCalculator.inverterWallPowerFraction(15.0), 1e-9)
+        assertEquals(0.30, AcConsumptionCalculator.inverterCruisePowerFraction(23.0), 1e-9)
     }
 
     @Test

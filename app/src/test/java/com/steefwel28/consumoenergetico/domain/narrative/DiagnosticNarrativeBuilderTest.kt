@@ -2,6 +2,7 @@ package com.steefwel28.consumoenergetico.domain.narrative
 
 import com.steefwel28.consumoenergetico.domain.recommender.AcRecommendation
 import com.steefwel28.consumoenergetico.domain.recommender.AcSpaceRecommender
+import com.steefwel28.consumoenergetico.domain.recommender.BtuFactorKind
 import com.steefwel28.consumoenergetico.domain.recommender.SpaceDetails
 import com.steefwel28.consumoenergetico.domain.recommender.SunExposure
 import com.steefwel28.consumoenergetico.domain.units.UnitPreferences
@@ -22,13 +23,17 @@ class DiagnosticNarrativeBuilderTest {
         val recommendation = recommend(20.0, SpaceDetails(sunExposure = SunExposure.DIRECT_AFTERNOON_SUN))
         val diagnostic = DiagnosticNarrativeBuilder.build(recommendation)
 
-        assertTrue(diagnostic.explanation.contains("20 m²"))
-        assertTrue(diagnostic.explanation.contains("18,000 BTU/h"))
-        assertTrue(diagnostic.explanation.contains("Ventanal con sol directo de tarde"))
-        assertTrue(diagnostic.explanation.contains("3,960 BTU/h"))
-        assertTrue(diagnostic.explanation.contains("21,960 BTU/h"))
-        assertTrue(diagnostic.explanation.contains("24,000 BTU/h"))
-        assertNull(diagnostic.undersizedAlert)
+        assertEquals(20.0, diagnostic.areaSquareMeters, 1e-9)
+        assertEquals(18_000.0, diagnostic.baseBtu, 1e-9)
+        assertTrue(
+            diagnostic.factors.any {
+                it.kind == BtuFactorKind.SUN_EXPOSURE && it.sunExposure == SunExposure.DIRECT_AFTERNOON_SUN
+            },
+        )
+        assertEquals(3_960.0, diagnostic.factorsAddedBtu, 1e-9)
+        assertEquals(21_960.0, diagnostic.exactBtu, 1e-9)
+        assertEquals(24_000.0, diagnostic.commercialBtu, 1e-9)
+        assertNull(diagnostic.undersizedSelectedBtu)
     }
 
     @Test
@@ -36,17 +41,14 @@ class DiagnosticNarrativeBuilderTest {
         val recommendation = recommend(20.0)
         val diagnostic = DiagnosticNarrativeBuilder.build(recommendation, selectedBtu = 12_000)
 
-        val alert = requireNotNull(diagnostic.undersizedAlert)
-        assertTrue(alert.contains("Trampa del Aire Pequeño"))
-        assertTrue(alert.contains("12,000 BTU/h"))
-        assertTrue(alert.contains("18,000 BTU/h"))
-        assertTrue(alert.contains("100 %"))
+        assertEquals(12_000, diagnostic.undersizedSelectedBtu)
+        assertEquals(18_000.0, diagnostic.exactBtu, 1e-9)
     }
 
     @Test
     fun `no alerta cuando el equipo elegido cubre el calculo`() {
         val recommendation = recommend(20.0)
-        assertNull(DiagnosticNarrativeBuilder.build(recommendation, selectedBtu = 18_000).undersizedAlert)
+        assertNull(DiagnosticNarrativeBuilder.build(recommendation, selectedBtu = 18_000).undersizedSelectedBtu)
     }
 
     @Test
@@ -60,13 +62,13 @@ class DiagnosticNarrativeBuilderTest {
     @Test
     fun `sugiere dividir el espacio cuando supera cincuenta metros`() {
         val diagnostic = DiagnosticNarrativeBuilder.build(recommend(area = 60.0))
-        assertTrue(diagnostic.explanation.contains("divide el espacio"))
+        assertEquals(NarrativeOverflow.ABOVE_WELL_INSULATED, diagnostic.overflow)
         assertEquals(36_000, recommend(area = 60.0).commercialBtu)
     }
 
     @Test
     fun `entre cuarenta y cinco y cincuenta metros avisa del aislamiento`() {
         val diagnostic = DiagnosticNarrativeBuilder.build(recommend(area = 47.0))
-        assertTrue(diagnostic.explanation.contains("aislamiento"))
+        assertEquals(NarrativeOverflow.ABOVE_RESIDENTIAL, diagnostic.overflow)
     }
 }

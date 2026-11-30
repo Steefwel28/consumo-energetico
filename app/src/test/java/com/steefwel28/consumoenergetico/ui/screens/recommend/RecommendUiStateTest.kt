@@ -1,5 +1,6 @@
 package com.steefwel28.consumoenergetico.ui.screens.recommend
 
+import com.steefwel28.consumoenergetico.domain.recommender.BtuFactorKind
 import com.steefwel28.consumoenergetico.domain.recommender.SunExposure
 import com.steefwel28.consumoenergetico.domain.units.LengthUnit
 import com.steefwel28.consumoenergetico.domain.units.UnitPreferences
@@ -39,9 +40,9 @@ class RecommendUiStateTest {
             selectedBtuInput = "18000",
         )
 
-        val alert = state.diagnostic!!.undersizedAlert!!
+        val diagnostic = state.diagnostic!!
 
-        assertTrue(alert.contains("Trampa del Aire Pequeño"))
+        assertEquals(18_000, diagnostic.undersizedSelectedBtu)
         assertEquals(220, state.electrical!!.voltage)
     }
 
@@ -49,7 +50,7 @@ class RecommendUiStateTest {
     fun `tuberia mayor a tres metros dispara la alerta de instalacion`() {
         val state = RecommendUiState(areaInput = "36", pipeDistanceInput = "4")
 
-        assertNotNull(state.electrical!!.installationAlert)
+        assertNotNull(state.electrical!!.pipeLengthText)
     }
 
     @Test
@@ -61,7 +62,11 @@ class RecommendUiStateTest {
         ).recommendation!!
 
         assertTrue(sunny.exactBtu > base.exactBtu)
-        assertTrue(sunny.factors.any { it.label == SunExposure.DIRECT_AFTERNOON_SUN.label })
+        assertTrue(
+            sunny.factors.any {
+                it.kind == BtuFactorKind.SUN_EXPOSURE && it.sunExposure == SunExposure.DIRECT_AFTERNOON_SUN
+            },
+        )
     }
 
     @Test

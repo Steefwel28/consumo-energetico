@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.steefwel28.consumoenergetico.R
 import com.steefwel28.consumoenergetico.core.di.AppContainer
+import com.steefwel28.consumoenergetico.domain.narrative.NarrativeOverflow
 import com.steefwel28.consumoenergetico.domain.recommender.AcRecommendation
 import com.steefwel28.consumoenergetico.domain.recommender.BtuFactor
 import com.steefwel28.consumoenergetico.domain.recommender.CeilingType
@@ -61,6 +62,8 @@ import com.steefwel28.consumoenergetico.domain.recommender.SunExposure
 import com.steefwel28.consumoenergetico.ui.AppViewModelProvider
 import com.steefwel28.consumoenergetico.ui.components.AppFormat
 import com.steefwel28.consumoenergetico.ui.components.SectionCard
+import com.steefwel28.consumoenergetico.ui.components.descriptionRes
+import com.steefwel28.consumoenergetico.ui.components.factorLabel
 import com.steefwel28.consumoenergetico.ui.components.labelRes
 import com.steefwel28.consumoenergetico.ui.components.rememberPixelHaptics
 import com.steefwel28.consumoenergetico.ui.illustrations.EducationalSketchCarousel
@@ -357,11 +360,68 @@ private fun RecommendationHero(
         )
 
         diagnostic?.let { result ->
-            Text(
-                text = result.explanation,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            result.undersizedAlert?.let { alert ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(
+                        R.string.recommend_narrative_intro,
+                        areaText(result.areaSquareMeters),
+                        AppFormat.btuNumber(result.baseBtu),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (result.factors.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.recommend_narrative_no_factors),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(
+                            R.string.recommend_narrative_factors_header,
+                            AppFormat.btuNumber(result.factorsAddedBtu),
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    result.factors.forEach { factor ->
+                        Text(
+                            text = stringResource(
+                                R.string.recommend_narrative_factor,
+                                factorLabel(factor),
+                                AppFormat.btuNumber(factor.addedBtu),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(
+                        R.string.recommend_narrative_exact,
+                        AppFormat.btuNumber(result.exactBtu),
+                        AppFormat.btuNumber(result.commercialBtu),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                when (result.overflow) {
+                    NarrativeOverflow.ABOVE_MAX_BTU -> Text(
+                        text = stringResource(R.string.recommend_narrative_over_max),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    NarrativeOverflow.ABOVE_WELL_INSULATED -> Text(
+                        text = stringResource(R.string.recommend_narrative_over_well),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    NarrativeOverflow.ABOVE_RESIDENTIAL -> Text(
+                        text = stringResource(R.string.recommend_narrative_over_residential),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    NarrativeOverflow.NONE -> Unit
+                }
+            }
+            result.undersizedSelectedBtu?.let {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -387,7 +447,11 @@ private fun RecommendationHero(
                         )
                     }
                     Text(
-                        text = alert,
+                        text = stringResource(
+                            R.string.recommend_small_trap_body,
+                            AppFormat.btuNumber(it.toDouble()),
+                            AppFormat.btuNumber(result.exactBtu),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -476,13 +540,13 @@ private fun ElectricalCard(
                 text = stringResource(
                     R.string.rec_protector_detail,
                     spec.protector.joules,
-                    spec.protector.reconnectLabel,
+                    stringResource(spec.protector.reconnect.labelRes),
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             Text(
-                text = spec.protector.description,
+                text = stringResource(spec.protector.kind.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -492,7 +556,7 @@ private fun ElectricalCard(
                         R.string.rec_alternative,
                         alternative.brandAndModel,
                         alternative.joules,
-                        alternative.reconnectLabel,
+                        stringResource(alternative.reconnect.labelRes),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -507,16 +571,16 @@ private fun ElectricalCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        spec.voltageNote?.let { note ->
+        if (!spec.isInverter) {
             Text(
-                text = note,
+                text = stringResource(R.string.electrical_voltage_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        spec.installationAlert?.let { alert ->
+        spec.pipeLengthText?.let { length ->
             Text(
-                text = alert,
+                text = stringResource(R.string.electrical_pipe_alert, length),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier
@@ -556,7 +620,7 @@ private fun FactorPill(factor: BtuFactor) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(
-            text = factor.label,
+            text = factorLabel(factor),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -586,6 +650,10 @@ private fun MetricField(
         modifier = modifier,
     )
 }
+
+/** Área en m² sin ceros a la derecha: "20" en lugar de "20.0". */
+private fun areaText(value: Double): String =
+    String.format(java.util.Locale.US, "%.1f", value).removeSuffix(".0")
 
 @Preview(name = "Recomendar claro", showBackground = true, heightDp = 1700)
 @Preview(

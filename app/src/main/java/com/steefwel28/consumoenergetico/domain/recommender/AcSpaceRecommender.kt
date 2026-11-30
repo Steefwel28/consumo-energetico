@@ -6,24 +6,24 @@ import com.steefwel28.consumoenergetico.domain.units.UnitConverter
 import com.steefwel28.consumoenergetico.domain.units.UnitPreferences
 
 /** Exposición solar del espacio; el sol de tarde panameño es el peor caso. */
-enum class SunExposure(val label: String, val multiplier: Double) {
-    NONE("Sin ventanas grandes", 0.0),
-    CURTAIN("Ventanal con cortina", 0.10),
-    DIRECT_AFTERNOON_SUN("Ventanal con sol directo de tarde", 0.22),
+enum class SunExposure(val multiplier: Double) {
+    NONE(0.0),
+    CURTAIN(0.10),
+    DIRECT_AFTERNOON_SUN(0.22),
 }
 
 /** Techo del espacio; la losa al sol y el zinc castigan la carga térmica. */
-enum class CeilingType(val label: String, val multiplier: Double) {
-    BETWEEN_FLOORS("Entre pisos", 0.0),
-    TOP_FLOOR_SUN("Último piso losa al sol", 0.15),
-    ZINC_OR_HIGH_CEILING("Zinc o cielo raso alto", 0.18),
+enum class CeilingType(val multiplier: Double) {
+    BETWEEN_FLOORS(0.0),
+    TOP_FLOOR_SUN(0.15),
+    ZINC_OR_HIGH_CEILING(0.18),
 }
 
 /** Fuentes de calor que el usuario marca en "Más detalles del lugar". */
-enum class HeatSource(val label: String, val btuPerHour: Double) {
-    GAMING_PC("PC Gamer/Servidores", 400.0),
-    OPEN_KITCHEN("Cocina abierta", 700.0),
-    DISPLAYS("Vitrinas/Iluminación", 300.0),
+enum class HeatSource(val btuPerHour: Double) {
+    GAMING_PC(400.0),
+    OPEN_KITCHEN(700.0),
+    DISPLAYS(300.0),
 }
 
 /**
@@ -39,11 +39,19 @@ data class SpaceDetails(
     val pipeDistance: Double = 0.0,
 )
 
+/** Categoría del factor: la UI traduce cada una con su propio string. */
+enum class BtuFactorKind { PEOPLE, HEAT_SOURCE, SUN_EXPOSURE, CEILING_TYPE, PIPE_LENGTH }
+
 /** Impacto real de un factor sobre el total, listo para la explicación. */
 @CraftedBy("steefwel28")
 data class BtuFactor(
-    val label: String,
+    val kind: BtuFactorKind,
     val addedBtu: Double,
+    val people: Int = 0,
+    val heatSource: HeatSource? = null,
+    val sunExposure: SunExposure? = null,
+    val ceilingType: CeilingType? = null,
+    val pipeLengthText: String = "",
 )
 
 /**
@@ -149,31 +157,36 @@ object AcSpaceRecommender {
         val extraPeople = (details.people - EXTRA_PEOPLE_FREE).coerceAtLeast(0)
         if (extraPeople > 0) {
             val added = extraPeople * BTU_PER_EXTRA_PERSON
-            factors += BtuFactor("${details.people} personas habituales", added)
+            factors += BtuFactor(BtuFactorKind.PEOPLE, added, people = details.people)
             total += added
         }
 
         details.heatSources.sortedBy { it.ordinal }.forEach { source ->
-            factors += BtuFactor(source.label, source.btuPerHour)
+            factors += BtuFactor(BtuFactorKind.HEAT_SOURCE, source.btuPerHour, heatSource = source)
             total += source.btuPerHour
         }
 
-        fun applyPercent(multiplier: Double, label: String) {
+        fun applyPercent(multiplier: Double, kind: BtuFactorKind, fill: BtuFactor.() -> BtuFactor) {
             if (multiplier <= 0.0) return
             val added = total * multiplier
-            factors += BtuFactor(label, added)
+            factors += BtuFactor(kind, added).fill()
             total += added
         }
 
-        applyPercent(details.sunExposure.multiplier, details.sunExposure.label)
-        applyPercent(details.ceiling.multiplier, details.ceiling.label)
+        applyPercent(details.sunExposure.multiplier, BtuFactorKind.SUN_EXPOSURE) {
+            copy(sunExposure = details.sunExposure)
+        }
+        applyPercent(details.ceiling.multiplier, BtuFactorKind.CEILING_TYPE) {
+            copy(ceilingType = details.ceiling)
+        }
         if (pipeMeters > PIPE_THERMAL_THRESHOLD_METERS) {
             val penalty = minOf(
                 (pipeMeters - PIPE_THERMAL_THRESHOLD_METERS) * PIPE_PENALTY_PER_METER,
                 PIPE_PENALTY_CAP,
             )
-            val label = "Tubería larga (${UnitConverter.formatLength(pipeMeters, LengthUnit.METERS)})"
-            applyPercent(penalty, label)
+            applyPercent(penalty, BtuFactorKind.PIPE_LENGTH) {
+                copy(pipeLengthText = UnitConverter.formatLength(pipeMeters, LengthUnit.METERS))
+            }
         }
 
         val commercial = ranges.firstOrNull { total <= it.btu }?.btu ?: commercialSteps.last()

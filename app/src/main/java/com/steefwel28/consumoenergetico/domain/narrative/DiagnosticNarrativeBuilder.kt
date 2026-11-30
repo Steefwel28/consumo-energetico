@@ -3,7 +3,7 @@ package com.steefwel28.consumoenergetico.domain.narrative
 import com.steefwel28.consumoenergetico.core.signature.CraftedBy
 import com.steefwel28.consumoenergetico.domain.recommender.AcRecommendation
 import com.steefwel28.consumoenergetico.domain.recommender.AcSpaceRecommender
-import java.util.Locale
+import com.steefwel28.consumoenergetico.domain.recommender.BtuFactor
 
 /** Avisos consultivos de coherencia física; nunca modifican el cálculo. */
 enum class CoherenceWarning {
@@ -12,11 +12,21 @@ enum class CoherenceWarning {
     HIGH_POWER_VS_SEER,
 }
 
-/** Explicación lista para la UI, con alerta opcional y cápsulas educativas. */
+/** Nota final del párrafo cuando el espacio excede los rangos residenciales. */
+enum class NarrativeOverflow { NONE, ABOVE_MAX_BTU, ABOVE_WELL_INSULATED, ABOVE_RESIDENTIAL }
+
+/** Resultado estructurado: la UI compone el párrafo localizado. */
 @CraftedBy("steefwel28")
 data class AcDiagnostic(
-    val explanation: String,
-    val undersizedAlert: String?,
+    val areaSquareMeters: Double,
+    val baseBtu: Double,
+    val factors: List<BtuFactor>,
+    val factorsAddedBtu: Double,
+    val exactBtu: Double,
+    val commercialBtu: Double,
+    val overflow: NarrativeOverflow,
+    /** BTU/h elegidos por el usuario cuando caen en la Trampa del Aire Pequeño. */
+    val undersizedSelectedBtu: Int?,
     val capsules: List<String>,
 )
 
@@ -62,44 +72,28 @@ object DiagnosticNarrativeBuilder {
         }
 
         val factors = recommendation.factors
-        val explanation = buildString {
-            append("Tu espacio mide ${area(recommendation.areaSquareMeters)} m² en el clima húmedo de Panamá, ")
-            append("y el rango comercial de taller lo cubre con un equipo base de ")
-            append("${btu(recommendation.baseBtu)} BTU/h. ")
-            if (factors.isEmpty()) {
-                append("No marcaste detalles del lugar, así que no hay recargos. ")
-            } else {
-                append("Los detalles del lugar suman ${btu(factors.sumOf { it.addedBtu })} BTU/h: ")
-                append(factors.joinToString("; ") { "${it.label} (+${btu(it.addedBtu)} BTU/h)" })
-                append(". ")
-            }
-            append("El cálculo exacto queda en ${btu(recommendation.exactBtu)} BTU/h, ")
-            append("y el escalón comercial que te cubre sin quedarte corto es ")
-            append("${btu(recommendation.commercialBtu.toDouble())} BTU/h. ")
-            when {
-                recommendation.exactBtu > recommendation.commercialBtu ->
-                    append("Ese cálculo supera los 36,000 BTU/h: conviene dividir el espacio o instalar dos equipos.")
+        val undersizedSelectedBtu = selectedBtu
+            ?.takeIf { it < recommendation.exactBtu * UNDERSIZED_RATIO }
+        val overflow = when {
+            recommendation.exactBtu > recommendation.commercialBtu -> NarrativeOverflow.ABOVE_MAX_BTU
+            recommendation.areaSquareMeters > AcSpaceRecommender.MAX_WELL_INSULATED_SQUARE_METERS ->
+                NarrativeOverflow.ABOVE_WELL_INSULATED
 
-                recommendation.areaSquareMeters > AcSpaceRecommender.MAX_WELL_INSULATED_SQUARE_METERS ->
-                    append("Con más de 50 m² ningún split de línea residencial basta: divide el espacio o instala dos equipos.")
+            recommendation.areaSquareMeters > AcSpaceRecommender.MAX_SQUARE_METERS ->
+                NarrativeOverflow.ABOVE_RESIDENTIAL
 
-                recommendation.areaSquareMeters > AcSpaceRecommender.MAX_SQUARE_METERS ->
-                    append("Entre 45 y 50 m² el split de 36,000 BTU/h solo rinde con aislamiento y sombra; si no, divide el espacio.")
-            }
+            else -> NarrativeOverflow.NONE
         }
 
-        val undersizedAlert = selectedBtu
-            ?.takeIf { it < recommendation.exactBtu * UNDERSIZED_RATIO }
-            ?.let { selected ->
-                "Cuidado con la Trampa del Aire Pequeño: ${btu(selected.toDouble())} BTU/h no cubren " +
-                    "los ${btu(recommendation.exactBtu)} BTU/h que pide tu espacio. El equipo se queda corto, " +
-                    "el compresor trabaja al 100 % sin modular y se desgasta antes. Aunque el cuarto se sienta " +
-                    "frío al principio, la factura y las reparaciones salen más caras que comprar el tamaño correcto."
-            }
-
         return AcDiagnostic(
-            explanation = explanation,
-            undersizedAlert = undersizedAlert,
+            areaSquareMeters = recommendation.areaSquareMeters,
+            baseBtu = recommendation.baseBtu,
+            factors = factors,
+            factorsAddedBtu = factors.sumOf { it.addedBtu },
+            exactBtu = recommendation.exactBtu,
+            commercialBtu = recommendation.commercialBtu.toDouble(),
+            overflow = overflow,
+            undersizedSelectedBtu = undersizedSelectedBtu,
             capsules = capsules,
         )
     }
@@ -110,9 +104,4 @@ object DiagnosticNarrativeBuilder {
         "En días lluviosos usa Modo Dry: baja la humedad sin forzar el compresor como el modo frío. " +
             "Cierra ventanas y mantén los filtros limpios para que el equipo respire.",
     )
-
-    private fun btu(value: Double): String = String.format(Locale.US, "%,.0f", value)
-
-    private fun area(value: Double): String =
-        String.format(Locale.US, "%.1f", value).removeSuffix(".0")
 }
